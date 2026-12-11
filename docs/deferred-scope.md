@@ -349,3 +349,12 @@ endereçado, remova-o daqui (a issue/PR que o resolve passa a ser a fonte de ver
   navegadores (só Chromium), enviar a cobertura a um serviço, cobertura da cena do Phaser, dos componentes
   Svelte e dos adapters de SDK (checados à mão e pelo e2e). O comando `pnpm lint` falhava na `main` por causa dos
   nomes `bug_report.md` e `feature_request.md` dos templates de issue; a regra agora os aceita.
+- **Esqueci a senha / reset de senha, e envio de email no servidor** — [#314](https://github.com/kangeikailabsio/kangeikai/issues/314),
+  fechada como *not planned*: o servidor não envia email (sem SMTP, nodemailer ou provedor), e o reset
+  precisa mandar o link por email. Hoje quem esquece a senha perde a conta, o nome e o avatar. Antes de
+  retomar, decidir o transporte (SMTP por variáveis de ambiente? um provedor?) e o que vê quem hospeda sem
+  email configurado (o link escondido, ou instruções para falar com o admin). As decisões da issue continuam
+  valendo: `requestPasswordReset` / `resetPassword` do better-auth com um `sendResetPassword`, um link
+  "Forgot password?" no sign-in, a mesma resposta exista ou não o endereço, e limite de requisições como na
+  [#293](https://github.com/kangeikailabsio/kangeikai/issues/293). A verificação de email no cadastro
+  depende do mesmo transporte.

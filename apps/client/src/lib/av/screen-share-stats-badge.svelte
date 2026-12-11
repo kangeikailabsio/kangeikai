@@ -74,24 +74,25 @@
 <style>
   .stats-badge {
     position: absolute;
-    top: 10px;
-    left: 10px;
+    top: var(--space-3);
+    left: var(--space-3);
     z-index: 1;
   }
 
   .badge {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
     border: none;
-    border-radius: 6px;
-    background: rgb(0 0 0 / 60%);
-    color: #fff;
-    font-size: 12px;
+    background: var(--ink-1);
+    color: var(--paper);
+    font: inherit;
+    font-size: var(--text-label);
     cursor: pointer;
   }
 
+  /* Signal bars as pixel columns. */
   .bars {
     display: flex;
     align-items: flex-end;
@@ -101,49 +102,47 @@
 
   .bars i {
     display: block;
-    width: 3px;
-    border-radius: 1px;
-    background: #6b7280;
+    width: 4px;
+    background: var(--idle);
   }
 
   .bars i:nth-child(1) { height: 4px; }
   .bars i:nth-child(2) { height: 8px; }
   .bars i:nth-child(3) { height: 12px; }
-
-  .bars.good i { background: #22c55e; }
-  .bars.unstable i:nth-child(-n + 2) { background: #f59e0b; }
-  .bars.poor i:nth-child(1) { background: #ef4444; }
+  .bars.good i { background: var(--present); }
+  .bars.unstable i:nth-child(-n + 2) { background: var(--caution); }
+  .bars.poor i:nth-child(1) { background: var(--busy); }
 
   .popover {
-    margin-top: 6px;
+    margin-top: var(--space-2);
     min-width: 220px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: rgb(17 24 39 / 95%);
-    color: #fff;
-    font-size: 12px;
+    padding: var(--space-3);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
+    font-size: var(--text-label);
   }
 
   .headline {
     margin: 0;
     font-weight: 600;
-    font-size: 13px;
   }
 
   .cause {
-    margin: 4px 0 0;
-    color: #fbbf24;
+    margin: var(--space-1) 0 0;
+    color: var(--caution);
   }
 
   dl {
     display: grid;
     grid-template-columns: auto auto;
-    gap: 2px 16px;
-    margin: 8px 0 0;
+    gap: 2px var(--space-4);
+    margin: var(--space-2) 0 0;
+    font-variant-numeric: tabular-nums;
   }
 
   dt {
-    color: #9ca3af;
+    color: var(--muted);
   }
 
   dd {

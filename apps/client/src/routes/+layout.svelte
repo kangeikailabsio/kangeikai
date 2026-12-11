@@ -2,7 +2,7 @@
   import favicon from '$lib/assets/favicon.svg'
 
   // Supports weights 100-900
-  import '@fontsource-variable/roboto/wght.css'
+  import '@fontsource-variable/jost/wght.css'
 
   import '../app.css'
 

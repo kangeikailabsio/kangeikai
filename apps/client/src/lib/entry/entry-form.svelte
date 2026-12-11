@@ -122,7 +122,7 @@
       {:else}
         <span></span>
       {/if}
-      <button type='submit' class='enter' disabled={pending}>
+      <button type='submit' class='btn btn-primary enter' disabled={pending}>
         {#if pending}
           <Spinner /> Connecting…
         {:else}
@@ -141,36 +141,36 @@
     align-items: center;
     justify-content: center;
     overflow-y: auto;
-    background: #1a1a1a;
+    background: var(--ink-0);
   }
 
   .entry-form {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: var(--space-6);
     width: 760px;
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw - var(--space-8));
     margin: auto;
-    padding: 24px;
-    border-radius: 12px;
-    background: #262626;
-    color: #fff;
+    padding: var(--space-6);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
   }
 
   h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--text-title);
+    font-weight: 600;
     text-align: center;
   }
 
   label {
-    font-size: 14px;
+    font-weight: 500;
   }
 
   .entry-body {
     display: grid;
     grid-template-columns: 200px minmax(0, 1fr);
-    gap: 28px;
+    gap: var(--space-8);
     align-items: start;
   }
 
@@ -178,52 +178,39 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
+    gap: var(--space-4);
   }
 
   .name-field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-
-  input[type='text'] {
-    padding: 8px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    background: #1a1a1a;
-    color: #fff;
-    font-size: 14px;
-  }
-
-  input[type='text']:disabled {
-    opacity: 0.7;
+    gap: var(--space-2);
   }
 
   .error {
     margin: 0;
-    color: #f87171;
-    font-size: 13px;
+    color: var(--busy-text);
+    font-size: var(--text-label);
   }
 
   .entry-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .account-line {
     margin: 0;
-    color: #9ca3af;
-    font-size: 13px;
+    color: var(--muted);
+    font-size: var(--text-label);
   }
 
   .link {
     padding: 0;
     border: 0;
     background: none;
-    color: #93c5fd;
+    color: var(--ochre);
     cursor: pointer;
     font: inherit;
     text-decoration: underline;
@@ -231,32 +218,11 @@
 
   .link:disabled {
     cursor: not-allowed;
-    opacity: 0.7;
+    opacity: 0.6;
   }
 
   .enter {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
     min-width: 120px;
-    padding: 10px 20px;
-    border: 0;
-    border-radius: 6px;
-    background: #3b82f6;
-    color: #fff;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .enter:hover:not(:disabled) {
-    background: #2563eb;
-  }
-
-  .enter:disabled {
-    cursor: not-allowed;
-    opacity: 0.8;
   }
 
   @media (max-width: 640px) {

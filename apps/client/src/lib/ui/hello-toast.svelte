@@ -15,29 +15,28 @@
     /* Stacked below FollowIndicator's top-left pill (top: 16px) rather than at the same offset,
        so the two don't overlap on the rare occasion both are showing at once. */
     top: 56px;
-    left: 16px;
+    left: var(--space-4);
     z-index: 40;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 8px;
-    background: rgb(0 0 0 / 80%);
-    color: #fff;
-    font-size: 14px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--ink-2);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
   }
 
   .close {
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     border: none;
     background: transparent;
-    color: rgb(255 255 255 / 70%);
-    font-size: 16px;
+    color: var(--muted);
+    font-size: var(--text-lead);
     line-height: 1;
     cursor: pointer;
   }
 
   .close:hover {
-    color: #fff;
+    color: var(--paper);
   }
 </style>

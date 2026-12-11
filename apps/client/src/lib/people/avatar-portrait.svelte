@@ -37,5 +37,5 @@
 <style>
   /* Kept at exactly 32x64 CSS px: an integer 1:1 mapping is what keeps `pixelated` crisp. */
   .icon { width: 32px; height: 64px; background-repeat: no-repeat; image-rendering: pixelated; flex-shrink: 0; }
-  .initial { display: flex; align-items: center; justify-content: center; border-radius: 6px; background: #e8a9c9; color: #3a2030; font-size: 20px; font-weight: 600; }
+  .initial { display: flex; align-items: center; justify-content: center; background: var(--ink-3); color: var(--paper); font-size: var(--text-title); font-weight: 600; }
 </style>

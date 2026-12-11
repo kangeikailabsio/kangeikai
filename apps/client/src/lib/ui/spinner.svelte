@@ -22,8 +22,8 @@
   const {
     size = 14,
     thickness = 2,
-    track = 'rgb(255 255 255 / 40%)',
-    head = '#fff',
+    track = 'color-mix(in srgb, currentcolor 35%, transparent)',
+    head = 'currentcolor',
     period = 0.8,
     class: className = '',
   }: Props = $props()

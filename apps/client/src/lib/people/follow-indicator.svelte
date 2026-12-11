@@ -22,30 +22,29 @@
 <style>
   .follow-indicator {
     position: fixed;
-    top: 16px;
-    left: 16px;
+    top: var(--space-4);
+    left: var(--space-4);
     z-index: 30;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: rgb(17 24 39 / 80%);
-    color: #fff;
-    font-size: 12px;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--ink-1);
+    box-shadow: inset 4px 0 0 var(--route);
+    color: var(--paper);
+    font-size: var(--text-label);
   }
 
   .follow-indicator button {
-    padding: 2px 8px;
+    padding: 2px var(--space-2);
     border: none;
-    border-radius: 4px;
-    background: rgb(255 255 255 / 15%);
-    color: #fff;
-    font-size: 12px;
+    background: var(--ink-3);
+    color: var(--paper);
+    font: inherit;
     cursor: pointer;
   }
 
   .follow-indicator button:hover {
-    background: rgb(255 255 255 / 25%);
+    background: var(--ink-2);
   }
 </style>

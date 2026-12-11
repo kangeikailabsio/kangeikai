@@ -71,7 +71,7 @@
 {#if screenShareOverlayState.expanded}
   <div class='backdrop' aria-hidden='true'></div>
   <div class='overlay' role='dialog' aria-label='Screen shares'>
-    <button type='button' class='minimize-button' onclick={minimize}>
+    <button type='button' class='btn btn-ghost minimize-button' onclick={minimize}>
       Minimize
     </button>
     <div class='grid'>
@@ -105,7 +105,7 @@
     position: absolute;
     inset: 0;
     z-index: 25;
-    background: #000;
+    background: var(--ink-0);
     pointer-events: auto;
   }
 
@@ -115,18 +115,13 @@
     z-index: 26;
     display: flex;
     flex-direction: column;
-    padding: 16px;
+    padding: var(--space-4);
     pointer-events: auto;
   }
 
   .minimize-button {
     align-self: flex-end;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 8px;
-    background: rgb(255 255 255 / 15%);
-    color: #fff;
-    cursor: pointer;
+    background: var(--ink-1);
   }
 
   .grid {
@@ -134,8 +129,8 @@
     flex: 1;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     grid-auto-rows: minmax(180px, 1fr);
-    gap: 16px;
-    margin-top: 16px;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
     overflow: auto;
   }
 
@@ -145,8 +140,7 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border-radius: 12px;
-    background: #111;
+    background: var(--ink-1);
   }
 
   .tile video {
@@ -160,12 +154,11 @@
 
   .name-label {
     position: absolute;
-    bottom: 10px;
-    left: 10px;
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: rgb(0 0 0 / 60%);
-    color: #fff;
-    font-size: 14px;
+    bottom: var(--space-3);
+    left: var(--space-3);
+    padding: var(--space-1) var(--space-3);
+    background: var(--ink-1);
+    color: var(--paper);
+    font-size: var(--text-label);
   }
 </style>

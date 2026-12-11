@@ -20,7 +20,7 @@
       <div class='tile'>
         <div class='tile-content'>
           <div class='placeholder'>
-            <Spinner class='connecting-spinner' size={28} thickness={3} track='rgb(255 255 255 / 25%)' head='#e8a9c9' period={0.7} />
+            <Spinner class='connecting-spinner' size={28} thickness={3} track='var(--ink-3)' head='var(--paper)' period={0.7} />
           </div>
         </div>
         <span class='name-label'>{tile.isLocal ? 'You' : tile.name}</span>
@@ -93,12 +93,12 @@
 <style>
   .strip {
     position: absolute;
-    top: 16px;
+    top: var(--space-4);
     left: 50%;
     display: flex;
     flex-wrap: nowrap;
     justify-content: center;
-    gap: 12px;
+    gap: var(--space-3);
     max-width: min(1200px, 92vw);
     pointer-events: none;
     transform: translateX(-50%);
@@ -116,7 +116,6 @@
     min-width: 100px;
     aspect-ratio: 4 / 3;
     flex: 1 1 220px;
-    border-radius: 12px;
     /*
      * Outset (not inset) box-shadow, on this OUTER element rather than `.tile-content` — an
      * inset shadow here would sit exactly where `.tile-content`'s opaque video/placeholder
@@ -129,7 +128,7 @@
 
   /* Gather-style speaking indicator, driven by LiveKit's built-in active-speaker detection. */
   .tile.speaking {
-    box-shadow: 0 0 0 2px #3b82f6;
+    box-shadow: 0 0 0 2px var(--present);
   }
 
   /* Only screen tiles are interactive (click/Enter/Space to expand, #100) — the strip itself
@@ -143,8 +142,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    border-radius: 12px;
-    background: #000;
+    background: var(--ink-0);
   }
 
   .tile video {
@@ -166,7 +164,7 @@
     justify-content: center;
     width: 100%;
     height: 100%;
-    background: #1a1a1a;
+    background: var(--ink-1);
   }
 
   .avatar-circle {
@@ -176,10 +174,9 @@
     justify-content: center;
     width: 64px;
     height: 64px;
-    border-radius: 50%;
-    background: #e8a9c9;
-    color: #3a2030;
-    font-size: 24px;
+    background: var(--ink-3);
+    color: var(--paper);
+    font-size: var(--text-title);
     font-weight: 600;
   }
 
@@ -189,27 +186,25 @@
     bottom: -2px;
     width: 14px;
     height: 14px;
-    border: 2px solid #1a1a1a;
-    border-radius: 50%;
-    background: #6b7280;
+    border: 2px solid var(--ink-1);
+    background: var(--idle);
   }
 
   .mic-dot.on {
-    background: #22c55e;
+    background: var(--present);
   }
 
   .error-icon {
-    font-size: 28px;
+    font-size: var(--text-title);
   }
 
   .screen-badge {
     position: absolute;
     top: 6px;
     right: 6px;
-    padding: 2px 5px;
-    border-radius: 4px;
-    background: rgb(0 0 0 / 60%);
-    font-size: 14px;
+    padding: 2px var(--space-1);
+    background: var(--ink-1);
+    font-size: var(--text-label);
     line-height: 1.4;
   }
 
@@ -217,12 +212,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #1a1a1a;
+    background: var(--ink-1);
   }
 
   .overflow-count {
-    color: #fff;
-    font-size: 28px;
+    color: var(--paper);
+    font-size: var(--text-title);
+    font-variant-numeric: tabular-nums;
     font-weight: 600;
   }
 
@@ -233,26 +229,30 @@
     bottom: 6px;
     padding: 2px 8px;
     border: 0;
-    border-radius: 4px;
-    background: #3b82f6;
-    color: #fff;
+    background: var(--ochre);
+    color: var(--ink-1);
     cursor: pointer;
-    font-size: 12px;
+    font: inherit;
+    font-size: var(--text-label);
+    font-weight: 500;
     pointer-events: auto;
   }
 
   .retry-button:hover {
-    background: #2563eb;
+    background: var(--ochre-deep);
   }
 
   .name-label {
     position: absolute;
     bottom: 6px;
     left: 6px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: rgb(0 0 0 / 60%);
-    color: #fff;
-    font-size: 12px;
+    max-width: calc(100% - var(--space-3));
+    overflow: hidden;
+    padding: 2px var(--space-2);
+    background: var(--ink-1);
+    color: var(--paper);
+    font-size: var(--text-label);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

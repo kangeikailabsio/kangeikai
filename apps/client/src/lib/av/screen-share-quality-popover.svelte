@@ -45,70 +45,55 @@
     Share audio too
   </label>
   <div class='actions'>
-    <button type='button' class='cancel' onclick={onCancel}>Cancel</button>
-    <button type='button' class='confirm' onclick={() => onConfirm(choice, shareAudio)}>Share</button>
+    <button type='button' class='btn btn-ghost' onclick={onCancel}>Cancel</button>
+    <button type='button' class='btn btn-primary' onclick={() => onConfirm(choice, shareAudio)}>Share</button>
   </div>
 </div>
 
 <style>
   .popover {
     position: fixed;
-    bottom: 68px;
+    bottom: 76px;
     left: 50%;
     z-index: 31;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px 16px;
-    border-radius: 10px;
-    background: rgb(17 24 39 / 96%);
-    color: #fff;
-    font-size: 14px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
     transform: translateX(-50%);
   }
 
   fieldset {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     border: none;
   }
 
   legend {
-    padding: 0 0 4px;
+    padding: 0 0 var(--space-1);
     font-weight: 600;
   }
 
   label {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     cursor: pointer;
+  }
+
+  input[type='radio'] {
+    accent-color: var(--ochre);
   }
 
   .actions {
     display: flex;
     justify-content: flex-end;
-    gap: 8px;
-  }
-
-  .actions button {
-    padding: 6px 14px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-
-  .cancel {
-    background: rgb(255 255 255 / 15%);
-    color: #fff;
-  }
-
-  .confirm {
-    background: #fff;
-    color: #111827;
-    font-weight: 600;
+    gap: var(--space-2);
   }
 </style>

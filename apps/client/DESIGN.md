@@ -16,6 +16,7 @@ colors:
   busy-red-ground: "#4b2224"
   idle-grey: "#7d869a"
   route-violet: "#9b7be0"
+  caution-yellow: "#d8c24a"
 typography:
   display:
     fontFamily: "Jost, system-ui, sans-serif"
@@ -23,11 +24,21 @@ typography:
     fontWeight: 600
     lineHeight: 1.1
     letterSpacing: "-0.01em"
+  headline:
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 600
+    lineHeight: 1.15
   title:
     fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 600
     lineHeight: 1.25
+  lead:
+    fontFamily: "Jost, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.5
   body:
     fontFamily: "Jost, system-ui, sans-serif"
     fontSize: "0.9375rem"
@@ -91,10 +102,12 @@ components:
 
 # Design System: Kangeikai
 
-> **Status: direction, not yet built.** This file records the visual world chosen in #307
-> (concept roll `seed:8d17f6a36c9ac6b8`, the assigned direction "Isotype"). The client still
-> ships the old look; #309 builds these tokens. After that build, refresh this file from the
-> shipped code with `/impeccable document` so it describes what exists.
+> **Status: partly built.** This file records the visual world chosen in #307 (concept roll
+> `seed:8d17f6a36c9ac6b8`, the assigned direction "Isotype"). #309 built the tokens and primitives
+> in `src/app.css` (colours, type, spacing, shadows, buttons, fields, the focus ring) and applied
+> them to every surface. The signature components (the presence figure, the isotype block, the
+> media toggles' states) come with #310 and #311. Refresh this file from the shipped code with
+> `/impeccable document` once they land.
 
 ## Overview
 
@@ -146,6 +159,8 @@ each own one meaning.
   Controls that are off sit on **Busy Red Ground** (#4b2224) with Paper text.
 - **Idle Grey** (#7d869a): idle or away.
 - **Route Violet** (#9b7be0): only the route you are walking: Go to, Follow, the path on the map.
+- **Caution Yellow** (#d8c24a): a degraded connection (unstable screen share, poor quality), and
+  nothing else.
 
 ### Named Rules
 **The Ochre Means Press Rule.** Ochre appears only on things you can press. Never on headings,
@@ -165,9 +180,12 @@ fallback. Display, labels and body all use it; hierarchy comes from weight and i
 faces. The pixel echo never reaches running text: no pixel or bitmap font anywhere.
 
 ### Hierarchy
-- **Display** (600, 2.5rem, 1.1, -0.01em): the landing headline only; may scale down with
-  `clamp()` on small screens.
+- **Display** (600, 2.5rem, 1.1, -0.01em): the landing headline only; scales down to Headline
+  on small screens.
+- **Headline** (600, 2rem): landing section headings, scaling down to Title.
 - **Title** (600, 1.375rem, 1.25): panel and page headings ("People", "Edit your avatar").
+- **Lead** (400, 1.125rem): the landing's lead paragraph and feature names; the message of a
+  blocking notice.
 - **Body** (400, 0.9375rem, 1.5): all running text.
 - **Body Strong** (500, 0.9375rem): names, button labels.
 - **Label** (500, 0.8125rem, 1.4, tabular figures): places, counts, times, group labels.
@@ -201,10 +219,11 @@ then dialogs. Escape closes the top layer only.
 
 ## Shapes
 
-- **No radius.** Corners are square or **stepped**: a 4px notch cut from each corner
-  (`clip-path` with a 4px step) on floating surfaces: the greeting, notices, the media bar, the
-  isotype block, dialogs, the focused person row.
-- Controls inside panels stay square.
+- **No radius.** Every corner is square: panels, dialogs, buttons, fields, switches, status dots
+  and signal bars are pixel blocks.
+- **Stepped corners** (a 4px notch cut from each corner) are kept for the isotype block (#311).
+  They are not used on floating surfaces: a `clip-path` would also cut off the one-block shadow,
+  which carries the pixel echo there.
 - **Pixel pictograms** (the presence figure and the HUD icons) are drawn on a small grid (the
   figure is 7×12 units) as SVG `rect`s, rendered with `shape-rendering: crispEdges` and scaled
   only by whole numbers.

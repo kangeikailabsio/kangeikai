@@ -19,23 +19,21 @@
 <style>
   .status {
     position: fixed;
-    top: 16px;
+    top: var(--space-4);
     left: 50%;
     z-index: 40;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-size: 14px;
+    padding: var(--space-3) var(--space-6);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
     pointer-events: none;
     transform: translateX(-50%);
   }
 
   .connecting {
-    background: rgb(0 0 0 / 80%);
-    color: #fff;
+    background: var(--ink-2);
   }
 
   .disconnected {
-    background: #b91c1c;
-    color: #fff;
+    background: var(--busy-ground);
   }
 </style>

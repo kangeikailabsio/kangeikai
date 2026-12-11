@@ -9,14 +9,13 @@
 <style>
   .toast {
     position: fixed;
-    top: 16px;
+    top: var(--space-4);
     left: 50%;
     z-index: 40;
-    padding: 10px 20px;
-    border-radius: 8px;
-    background: rgb(0 0 0 / 80%);
-    color: #fff;
-    font-size: 14px;
+    padding: var(--space-3) var(--space-6);
+    background: var(--ink-2);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
     pointer-events: none;
     transform: translateX(-50%);
   }

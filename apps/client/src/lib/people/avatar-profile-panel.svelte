@@ -130,54 +130,58 @@
 <style>
   .avatar-profile-panel {
     position: fixed;
-    bottom: 16px;
-    left: 16px;
+    bottom: var(--space-4);
+    left: var(--space-4);
     z-index: 30;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px 36px 10px 10px;
-    border-radius: 10px;
-    background: rgb(17 24 39 / 96%);
-    color: #fff;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-8) var(--space-3) var(--space-3);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
   }
 
   .header {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
 
   .options {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding-top: 8px;
-    border-top: 1px solid rgb(255 255 255 / 12%);
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--ink-3);
   }
 
   .option {
     display: flex;
     align-items: center;
-    gap: 6px;
-    color: rgb(255 255 255 / 85%);
-    font-size: 13px;
+    gap: var(--space-2);
+    font-size: var(--text-label);
     cursor: pointer;
+  }
+
+  input[type='checkbox'] {
+    accent-color: var(--ochre);
   }
 
   .action {
     width: 100%;
-    padding: 6px 10px;
+    padding: var(--space-2) var(--space-3);
     border: none;
-    border-radius: 6px;
-    background: rgb(255 255 255 / 10%);
-    color: #fff;
-    font-size: 13px;
+    background: var(--ink-3);
+    color: var(--paper);
+    font: inherit;
+    font-size: var(--text-label);
+    font-weight: 500;
     cursor: pointer;
   }
 
-  .action:hover {
-    background: rgb(255 255 255 / 18%);
+  .action:hover:not(:disabled) {
+    background: var(--ink-2);
   }
 
   .action:disabled {
@@ -187,31 +191,30 @@
 
   .close {
     position: absolute;
-    top: 4px;
-    right: 6px;
-    padding: 2px 6px;
+    top: var(--space-1);
+    right: var(--space-1);
+    padding: 2px var(--space-2);
     border: none;
     background: transparent;
-    color: rgb(255 255 255 / 70%);
-    font-size: 16px;
+    color: var(--muted);
+    font-size: var(--text-lead);
     line-height: 1;
     cursor: pointer;
   }
 
   .close:hover {
-    color: #fff;
+    color: var(--paper);
   }
 
   .info {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     min-width: 0;
   }
 
   .name {
     overflow: hidden;
-    font-size: 14px;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -220,20 +223,19 @@
   .presence {
     display: flex;
     align-items: center;
-    gap: 6px;
-    color: rgb(255 255 255 / 75%);
-    font-size: 12px;
+    gap: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-label);
   }
 
   .status-dot {
     width: 8px;
     height: 8px;
-    border-radius: 999px;
-    background: #22c55e;
+    background: var(--present);
     flex-shrink: 0;
   }
 
   .status-dot.busy {
-    background: #ef4444;
+    background: var(--busy);
   }
 </style>

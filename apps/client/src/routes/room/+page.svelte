@@ -43,6 +43,7 @@
   import { helloToastState } from '$lib/ui/hello-toast-state.svelte'
   import HelloToast from '$lib/ui/hello-toast.svelte'
   import { playNotificationSound } from '$lib/ui/notification-sound'
+  import Spinner from '$lib/ui/spinner.svelte'
   import { toastState } from '$lib/ui/toast-state.svelte'
   import Toast from '$lib/ui/toast.svelte'
   import { ConnectionQuality } from 'livekit-client'
@@ -429,9 +430,9 @@
   <div class='session-screen' role={sessionState === 'unreachable' ? 'alert' : 'status'}>
     {#if sessionState === 'unreachable'}
       <p>Couldn't reach the server.</p>
-      <button type='button' onclick={loadAccountProfile}>Try again</button>
+      <button type='button' class='btn btn-ghost' onclick={loadAccountProfile}>Try again</button>
     {:else}
-      <span class='session-spinner' aria-hidden='true'></span>
+      <Spinner size={20} track='var(--ink-3)' head='var(--paper)' />
       <p>Checking your session…</p>
     {/if}
   </div>
@@ -516,35 +517,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    background: #1a1a1a;
-    color: #d1d5db;
-    font-size: 14px;
-  }
-
-  .session-screen button {
-    padding: 8px 16px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    background: transparent;
-    color: #fff;
-    cursor: pointer;
-    font: inherit;
-  }
-
-  .session-spinner {
-    width: 20px;
-    height: 20px;
-    border: 2px solid #4a4a4a;
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: session-spin 0.8s linear infinite;
-  }
-
-  @keyframes session-spin {
-    to {
-      transform: rotate(360deg);
-    }
+    gap: var(--space-3);
+    background: var(--ink-0);
+    color: var(--muted);
   }
 
   .game-container {
@@ -556,21 +531,29 @@
 
   .media-controls {
     position: fixed;
-    bottom: 16px;
+    bottom: var(--space-4);
     left: 50%;
     z-index: 30;
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
     transform: translateX(-50%);
   }
 
   .media-controls button {
-    padding: 8px 16px;
+    padding: var(--space-2) var(--space-4);
     border: none;
-    border-radius: 8px;
-    background: rgb(0 0 0 / 70%);
-    color: #fff;
+    background: var(--ink-3);
+    color: var(--paper);
     cursor: pointer;
+    font: inherit;
+    font-weight: 500;
+  }
+
+  .media-controls button:hover:not(:disabled) {
+    background: var(--ink-2);
   }
 
   .media-controls button:disabled {

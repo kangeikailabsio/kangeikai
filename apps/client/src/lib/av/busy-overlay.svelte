@@ -16,22 +16,20 @@
     position: absolute;
     inset: 0;
     z-index: 20;
-    background: rgb(0 0 0 / 45%);
+    background: rgb(20 25 37 / 45%);
     pointer-events: auto;
   }
 
   .busy-banner {
     position: absolute;
-    top: 16px;
+    top: var(--space-4);
     left: 50%;
     z-index: 21;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgb(17 24 39 / 92%);
-    color: #fff;
-    font-size: 14px;
+    padding: var(--space-2) var(--space-4);
+    background: var(--busy-ground);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
     font-weight: 600;
-    letter-spacing: 0.01em;
     pointer-events: none;
     transform: translateX(-50%);
   }

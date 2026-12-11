@@ -24,17 +24,16 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: var(--space-4);
     min-height: 100dvh;
-    padding: 24px 16px;
-    background: #1a1a1a;
-    color: #fff;
+    padding: var(--space-6) var(--space-4);
+    background: var(--ink-0);
   }
 
   .brand {
-    color: #fff;
-    font-size: 18px;
-    font-weight: 700;
+    color: var(--paper);
+    font-size: var(--text-title);
+    font-weight: 600;
     text-decoration: none;
   }
 
@@ -45,30 +44,20 @@
   .card {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-4);
     width: 380px;
     max-width: 100%;
-    padding: 24px;
-    border-radius: 12px;
-    background: #262626;
+    padding: var(--space-6);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
   }
 
   h1 {
-    font-size: 20px;
+    font-size: var(--text-title);
+    font-weight: 600;
   }
 
   .footer {
-    color: #9ca3af;
-    font-size: 14px;
-  }
-
-  .footer :global(a) {
-    color: #93c5fd;
-  }
-
-  .brand:focus-visible,
-  .footer :global(a:focus-visible) {
-    outline: 2px solid #93c5fd;
-    outline-offset: 2px;
+    color: var(--muted);
   }
 </style>

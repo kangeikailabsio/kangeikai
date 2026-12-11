@@ -29,35 +29,33 @@
   .connection-quality-indicator {
     position: fixed;
     top: 48px;
-    right: 16px;
+    right: var(--space-4);
     z-index: 30;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: rgb(17 24 39 / 80%);
-    color: #fff;
-    font-size: 12px;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--ink-1);
+    color: var(--paper);
+    font-size: var(--text-label);
   }
 
   .dot {
     width: 8px;
     height: 8px;
-    border-radius: 999px;
-    background: #22c55e;
+    background: var(--present);
     flex-shrink: 0;
   }
 
   .dot.poor {
-    background: #f59e0b;
+    background: var(--caution);
   }
 
   .dot.lost {
-    background: #ef4444;
+    background: var(--busy);
   }
 
   .dot.unknown {
-    background: #6b7280;
+    background: var(--idle);
   }
 </style>

@@ -260,10 +260,10 @@
     </div>
 
     <div class='actions'>
-      <button type='button' class='shuffle' onclick={shuffle}>Shuffle</button>
+      <button type='button' class='btn btn-ghost' onclick={shuffle}>Shuffle</button>
       <div class='actions-right'>
-        <button type='button' class='cancel' onclick={onClose}>Cancel</button>
-        <button type='button' class='save' disabled={saving} onclick={handleSave}>
+        <button type='button' class='btn btn-ghost' onclick={onClose}>Cancel</button>
+        <button type='button' class='btn btn-primary' disabled={saving} onclick={handleSave}>
           {saving ? 'Saving…' : 'Save'}
         </button>
       </div>
@@ -279,32 +279,32 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgb(0 0 0 / 60%);
+    background: var(--scrim);
   }
 
   .creator-modal {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    width: min(420px, calc(100vw - 32px));
-    max-height: calc(100vh - 32px);
+    gap: var(--space-4);
+    width: min(420px, calc(100vw - var(--space-8)));
+    max-height: calc(100vh - var(--space-8));
     overflow-y: auto;
-    padding: 24px;
-    border-radius: 12px;
-    background: #262626;
-    color: #fff;
+    padding: var(--space-6);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
   }
 
   h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-title);
+    font-weight: 600;
   }
 
   .preview {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .preview-image {
@@ -316,51 +316,49 @@
   .preview-placeholder {
     width: 64px;
     height: 128px;
-    border-radius: 6px;
-    background: #1a1a1a;
+    background: var(--ink-0);
   }
 
   .rotate-controls {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
   }
 
+  /* The direction in view is the pressed one: paper fill, like a pressed toggle. */
   .rotate-controls button {
-    padding: 4px 10px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
+    padding: var(--space-1) var(--space-3);
+    border: 0;
     background: transparent;
-    color: #fff;
-    font-size: 12px;
+    box-shadow: inset 0 0 0 2px var(--ink-3);
+    color: var(--paper);
+    font: inherit;
+    font-size: var(--text-label);
     cursor: pointer;
   }
 
   .rotate-controls button.active {
-    border-color: #e8a9c9;
-    background: #e8a9c9;
-    color: #3a2030;
+    background: var(--paper);
+    box-shadow: none;
+    color: var(--ink-1);
   }
 
   .slots {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: var(--space-3);
   }
 
   label {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 12px;
+    gap: var(--space-1);
+    font-size: var(--text-label);
+    font-weight: 500;
   }
 
   select {
-    padding: 6px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    background: #1a1a1a;
-    color: #fff;
-    font-size: 13px;
+    padding: var(--space-2);
+    font-size: var(--text-label);
   }
 
   .actions {
@@ -371,33 +369,6 @@
 
   .actions-right {
     display: flex;
-    gap: 8px;
-  }
-
-  button.shuffle,
-  button.cancel {
-    padding: 8px 14px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    background: transparent;
-    color: #fff;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  button.save {
-    padding: 8px 14px;
-    border: none;
-    border-radius: 6px;
-    background: #e8a9c9;
-    color: #3a2030;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  button.save:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
+    gap: var(--space-2);
   }
 </style>

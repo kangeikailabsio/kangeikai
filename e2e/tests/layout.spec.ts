@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import { newPlayer } from '../support/accounts'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -22,4 +23,22 @@ test('the sign-in page fits a phone screen without scrolling sideways', async ({
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 
   expect(await scrollsSideways(page)).toBe(false)
+})
+
+test('every control on the entry screen shows the focus ring when reached with the keyboard', async ({ browser }) => {
+  const { page, context } = await newPlayer(browser, 'Keyboard')
+  await page.goto('/room')
+  await expect(page.getByRole('button', { name: 'Edit avatar' })).toBeVisible()
+
+  const seen: string[] = []
+  for (let step = 0; step < 8; step += 1) {
+    await page.keyboard.press('Tab')
+    const focused = page.locator(':focus')
+    const label = await focused.evaluate(element => element.getAttribute('aria-label') ?? element.textContent?.trim() ?? element.tagName)
+    seen.push(label)
+    await expect(focused, `focus ring on "${label}"`).toHaveCSS('outline-style', 'solid')
+    await expect(focused, `focus ring on "${label}"`).toHaveCSS('outline-width', '2px')
+  }
+  expect(seen.length).toBe(8)
+  await context.close()
 })

@@ -50,7 +50,7 @@
   {:else}
     <div class='avatar-preview-placeholder'></div>
   {/if}
-  <button type='button' disabled={pending || !character} onclick={() => (editingAvatar = true)}>
+  <button type='button' class='btn btn-ghost' disabled={pending || !character} onclick={() => (editingAvatar = true)}>
     {character ? 'Edit avatar' : 'Generating avatar…'}
   </button>
 </div>
@@ -69,7 +69,7 @@
     flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .avatar-preview {
@@ -81,23 +81,10 @@
   .avatar-preview-placeholder {
     width: 64px;
     height: 128px;
-    border-radius: 6px;
-    background: #1a1a1a;
+    background: var(--ink-0);
   }
 
   .avatar-column button {
-    padding: 6px 10px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    background: transparent;
-    color: #fff;
-    font-size: 12px;
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .avatar-column button:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
+    font-size: var(--text-label);
   }
 </style>

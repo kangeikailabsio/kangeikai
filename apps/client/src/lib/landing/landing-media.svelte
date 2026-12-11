@@ -68,9 +68,8 @@
     overflow: hidden;
     width: 100%;
     aspect-ratio: 16 / 9;
-    border: 1px solid #333;
-    border-radius: 12px;
-    background: #1f1f1f;
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
   }
 
   video {
@@ -85,26 +84,25 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--space-2);
     width: 100%;
     height: 100%;
-    padding: 16px;
-    color: #9ca3af;
+    padding: var(--space-4);
+    color: var(--muted);
     text-align: center;
   }
 
   .kind {
-    padding: 2px 10px;
-    border: 1px solid #4a4a4a;
-    border-radius: 999px;
-    color: #d1d5db;
-    font-size: 12px;
+    padding: 2px var(--space-3);
+    box-shadow: inset 0 0 0 1px var(--ink-3);
+    color: var(--paper);
+    font-size: var(--text-label);
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
   .caption {
     max-width: 36ch;
-    font-size: 13px;
+    font-size: var(--text-label);
   }
 </style>

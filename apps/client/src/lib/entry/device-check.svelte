@@ -135,7 +135,7 @@
   .device-check {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-3);
     min-width: 0;
   }
 
@@ -145,8 +145,7 @@
     justify-content: center;
     overflow: hidden;
     aspect-ratio: 16 / 9;
-    border-radius: 8px;
-    background: #1a1a1a;
+    background: var(--ink-0);
   }
 
   .camera-preview video {
@@ -157,9 +156,9 @@
   }
 
   .camera-placeholder {
-    padding: 12px;
-    color: #9ca3af;
-    font-size: 13px;
+    padding: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-label);
     text-align: center;
   }
 
@@ -167,50 +166,34 @@
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-3);
   }
 
   label {
-    font-size: 14px;
+    font-weight: 500;
   }
 
   select {
     min-width: 0;
-    padding: 8px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    background: #1a1a1a;
-    color: #fff;
-    font: inherit;
-    font-size: 13px;
+    padding: var(--space-2);
+    font-size: var(--text-label);
     text-overflow: ellipsis;
   }
 
-  select:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
-  }
-
-  select:focus-visible,
-  .switch:focus-visible {
-    outline: 2px solid #3b82f6;
-    outline-offset: 2px;
-  }
-
+  /* A square pixel switch: the knob is a block that slides; on is ochre (it can be pressed). */
   .switch {
     position: relative;
     width: 40px;
-    height: 22px;
+    height: 24px;
     padding: 0;
     border: 0;
-    border-radius: 999px;
-    background: #4a4a4a;
+    background: var(--ink-3);
     cursor: pointer;
     transition: background 0.15s;
   }
 
   .switch[aria-checked='true'] {
-    background: #3b82f6;
+    background: var(--ochre);
   }
 
   .switch:disabled {
@@ -220,22 +203,29 @@
 
   .knob {
     position: absolute;
-    top: 3px;
-    left: 3px;
+    top: 4px;
+    left: 4px;
     width: 16px;
     height: 16px;
-    border-radius: 50%;
-    background: #fff;
+    background: var(--paper);
     transition: transform 0.15s;
   }
 
   .switch[aria-checked='true'] .knob {
-    transform: translateX(18px);
+    background: var(--ink-1);
+    transform: translateX(16px);
   }
 
   .device-note {
-    margin: -4px 0 0;
-    color: #fca5a5;
-    font-size: 12px;
+    margin: calc(var(--space-1) * -1) 0 0;
+    color: var(--busy-text);
+    font-size: var(--text-label);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch,
+    .knob {
+      transition: none;
+    }
   }
 </style>

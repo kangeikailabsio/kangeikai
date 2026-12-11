@@ -30,44 +30,20 @@
   .field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
   }
 
   label {
-    font-size: 14px;
-  }
-
-  input {
-    padding: 10px 12px;
-    border: 1px solid #4a4a4a;
-    border-radius: 6px;
-    background: #1a1a1a;
-    color: #fff;
-    font: inherit;
-    font-size: 14px;
-  }
-
-  input:focus-visible {
-    outline: 2px solid #3b82f6;
-    outline-offset: 1px;
-  }
-
-  input[aria-invalid='true'] {
-    border-color: #f87171;
-  }
-
-  input:disabled {
-    cursor: not-allowed;
-    opacity: 0.7;
+    font-weight: 500;
   }
 
   .hint {
-    color: #9ca3af;
-    font-size: 12px;
+    color: var(--muted);
+    font-size: var(--text-label);
   }
 
   .error {
-    color: #fca5a5;
-    font-size: 12px;
+    color: var(--busy-text);
+    font-size: var(--text-label);
   }
 </style>

@@ -153,27 +153,23 @@
   }
 
   .split > button {
-    padding: 8px 16px;
+    padding: var(--space-2) var(--space-4);
     border: none;
-    background: rgb(0 0 0 / 70%);
-    color: #fff;
+    background: var(--ink-3);
+    color: var(--paper);
     cursor: pointer;
-  }
-
-  .main {
-    border-radius: 8px 0 0 8px;
+    font: inherit;
+    font-weight: 500;
   }
 
   .chevron {
-    padding-inline: 8px !important;
-    border-left: 1px solid rgb(255 255 255 / 20%) !important;
-    border-radius: 0 8px 8px 0;
+    padding-inline: var(--space-2) !important;
+    border-left: 2px solid var(--ink-1) !important;
   }
 
   .chevron.solo {
-    padding-inline: 16px !important;
+    padding-inline: var(--space-4) !important;
     border-left: none !important;
-    border-radius: 8px;
   }
 
   .split > button:disabled {
@@ -183,34 +179,34 @@
 
   .menu {
     position: absolute;
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + var(--space-4));
     left: 0;
     z-index: 31;
     display: flex;
     min-width: 220px;
     max-width: 320px;
     flex-direction: column;
-    padding: 4px;
-    border-radius: 8px;
-    background: rgb(0 0 0 / 88%);
-    color: #fff;
+    padding: var(--space-1);
+    background: var(--ink-1);
+    box-shadow: var(--shadow-block);
+    color: var(--paper);
   }
 
   .menu button {
     display: flex;
-    gap: 8px;
-    padding: 8px;
+    gap: var(--space-2);
+    padding: var(--space-2);
     border: none;
-    border-radius: 6px;
     background: transparent;
     color: inherit;
     cursor: pointer;
+    font: inherit;
     text-align: left;
   }
 
   .menu button:hover,
   .menu button:focus-visible {
-    background: rgb(255 255 255 / 15%);
+    background: var(--ink-3);
   }
 
   .mark {
@@ -220,7 +216,8 @@
 
   .note {
     margin: 0;
-    padding: 8px;
-    font-size: 0.9em;
+    padding: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-label);
   }
 </style>

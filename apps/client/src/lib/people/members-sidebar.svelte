@@ -32,20 +32,21 @@
     flex-direction: column;
     width: 260px;
     height: 100dvh;
-    background: rgb(17 24 39 / 92%);
-    color: #fff;
+    background: var(--ink-1);
+    border-left: 4px solid var(--ink-3);
+    color: var(--paper);
   }
 
   .members-header {
-    padding: 14px 16px;
-    border-bottom: 1px solid rgb(255 255 255 / 12%);
-    font-size: 14px;
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--ink-3);
+    font-size: var(--text-title);
     font-weight: 600;
   }
 
   .members-list {
     margin: 0;
-    padding: 8px 0;
+    padding: var(--space-2) 0;
     overflow-y: auto;
     list-style: none;
   }
@@ -53,21 +54,19 @@
   .member-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 16px;
-    font-size: 14px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
   }
 
   .status-dot {
     width: 8px;
     height: 8px;
-    border-radius: 999px;
-    background: #22c55e;
+    background: var(--present);
     flex-shrink: 0;
   }
 
   .status-dot.busy {
-    background: #ef4444;
+    background: var(--busy);
   }
 
   .member-name {

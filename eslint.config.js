@@ -33,8 +33,9 @@ export default antfu(
   },
   {
     // Conventional filenames mandated by GitHub/npm/Claude Code tooling (the issue templates
-    // use GitHub's own snake_case names), not a project naming choice.
-    files: ['**/AGENTS.md', '**/CLAUDE.md', '**/README.md', '**/README.*.md', '.github/ISSUE_TEMPLATE/*.md'],
+    // use GitHub's own snake_case names), and the PRODUCT.md / DESIGN.md pair the Impeccable
+    // design skill reads, not a project naming choice.
+    files: ['**/AGENTS.md', '**/CLAUDE.md', '**/README.md', '**/README.*.md', '**/PRODUCT.md', '**/DESIGN.md', '.github/ISSUE_TEMPLATE/*.md'],
     rules: {
       'unicorn/filename-case': 'off',
     },

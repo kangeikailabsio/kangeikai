@@ -14,6 +14,7 @@
   import { AUTH_URL, authClient } from '$lib/auth/auth-client'
   import { SIGN_IN_PATH } from '$lib/auth/auth-routes'
   import AvatarVideoOverlay from '$lib/av/avatar-video-overlay.svelte'
+  import BusyBanner from '$lib/av/busy-banner.svelte'
   import BusyOverlay from '$lib/av/busy-overlay.svelte'
   import ConnectionQualityIndicator from '$lib/av/connection-quality-indicator.svelte'
   import { DeviceChoiceStore } from '$lib/av/devices/device-choice-store'
@@ -412,6 +413,7 @@
     <AvatarVideoOverlay />
     <ScreenShareOverlay />
     <BusyOverlay active={localPresence === 'busy'} />
+    <BusyBanner active={localPresence === 'busy'} />
     <MembersSidebar open={membersOpen} />
     <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} />
     <FollowIndicator onStop={stopFollowing} />

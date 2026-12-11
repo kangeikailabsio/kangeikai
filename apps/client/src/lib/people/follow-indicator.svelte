@@ -21,10 +21,7 @@
 
 <style>
   .follow-indicator {
-    position: fixed;
-    top: var(--space-4);
-    left: var(--space-4);
-    z-index: 30;
+    pointer-events: auto;
     display: flex;
     align-items: center;
     gap: var(--space-2);

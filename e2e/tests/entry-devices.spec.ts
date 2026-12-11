@@ -40,8 +40,8 @@ test('enters with the camera and the microphone as the switches were left', asyn
 
   await enterTheOffice(page, { camera: true, microphone: false })
 
-  await expect(page.getByRole('button', { name: '📷 Turn camera off' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '🔇 Unmute' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Camera', exact: true, pressed: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Microphone', exact: true, pressed: false })).toBeVisible()
   await context.close()
 })
 
@@ -50,8 +50,8 @@ test('enters with the camera off and the microphone on when the camera is switch
 
   await enterTheOffice(page, { camera: false, microphone: true })
 
-  await expect(page.getByRole('button', { name: '📷 Turn camera on' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '🎤 Mute' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Camera', exact: true, pressed: false })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible()
   await context.close()
 })
 
@@ -75,7 +75,7 @@ test('a blocked camera is explained and does not stop the person from joining', 
   await expect(page.locator('.camera-preview video')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Enter' }).click()
-  await expect(page.getByRole('button', { name: '🎤 Mute' })).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByRole('button', { name: '📷 Camera unavailable' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Camera unavailable' })).toBeVisible()
   await context.close()
 })

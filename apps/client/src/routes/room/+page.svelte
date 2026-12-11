@@ -44,6 +44,8 @@
   import { helloToastState } from '$lib/ui/hello-toast-state.svelte'
   import HelloToast from '$lib/ui/hello-toast.svelte'
   import { playNotificationSound } from '$lib/ui/notification-sound'
+  import PixelIcon from '$lib/ui/pixel-icon.svelte'
+  import { roomTitle } from '$lib/ui/room-title'
   import Spinner from '$lib/ui/spinner.svelte'
   import { toastState } from '$lib/ui/toast-state.svelte'
   import Toast from '$lib/ui/toast.svelte'
@@ -104,6 +106,9 @@
   // server has genuinely removed the session (issue #146: previously silent, so a dropped
   // person kept looking present to themselves with no indication anything was wrong).
   let connectionState: ConnectionState = $state('connecting')
+  /** Height of the video strip, so the notices sit right below it (0 when nobody is on video). */
+  let stripHeight = $state(0)
+  const noticesTop = $derived(16 + (stripHeight > 0 ? stripHeight + 12 : 0))
   let unwireConnectionStatus: (() => void) | undefined
   // Drives ConnectionQualityIndicator (issue #132) — updated by CONNECTION_QUALITY_CHANGED_EVENT,
   // fired from whichever LiveKit room MediaControls currently points at (office, or a private
@@ -408,23 +413,33 @@
   }
 </script>
 
+<svelte:head>
+  <title>{roomTitle({ busy: localPresence === 'busy', connection: connectionState })}</title>
+</svelte:head>
+
 <div class='game-container' bind:this={gameContainer}>
   {#if activeProfile && !connecting}
-    <AvatarVideoOverlay />
+    <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
     <ScreenShareOverlay />
     <BusyOverlay active={localPresence === 'busy'} />
-    <BusyBanner active={localPresence === 'busy'} />
     <MembersSidebar open={membersOpen} />
     <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} />
-    <FollowIndicator onStop={stopFollowing} />
     {#if gameSessionState.open}<PoolOverlay />{/if}
-    <FpsDisplay {game} />
-    <ConnectionQualityIndicator quality={connectionQuality} />
-    <Toast />
-    <HelloToast />
+    <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->
+    <div class='hud-corner'>
+      <FollowIndicator onStop={stopFollowing} />
+      <FpsDisplay {game} />
+      <ConnectionQualityIndicator quality={connectionQuality} />
+    </div>
+    <!-- Every notice, in one column below the video strip (#310). -->
+    <div class='hud-notices' style:top='{noticesTop}px'>
+      <ConnectionStatusBanner state={connectionState} />
+      <BusyBanner active={localPresence === 'busy'} />
+      <HelloToast />
+      <Toast />
+    </div>
     <AttentionModal />
     <PoolKickModal />
-    <ConnectionStatusBanner state={connectionState} />
   {/if}
 </div>
 
@@ -444,10 +459,13 @@
   <div class='media-controls'>
     <DeviceSplitButton
       device='audioinput'
-      label={micUnavailable ? '🔇 Mic unavailable' : micEnabled ? '🎤 Mute' : '🔇 Unmute'}
+      label={micUnavailable ? 'Microphone unavailable' : 'Microphone'}
+      icon='microphone'
+      pressed={micUnavailable ? undefined : micEnabled}
+      off={micUnavailable || !micEnabled}
       toggleDisabled={!mediaControls || micUnavailable || localPresence === 'busy'}
       menuDisabled={!mediaControls || localPresence === 'busy'}
-      title={localPresence === 'busy' ? 'Turn off Busy to use Mute' : undefined}
+      title={localPresence === 'busy' ? 'Turn off Busy to use the microphone' : undefined}
       failure={micUnavailable ? micFailure : undefined}
       loadChoice={() => deviceChoiceStore.load()}
       onToggle={toggleMicrophone}
@@ -455,10 +473,13 @@
     />
     <DeviceSplitButton
       device='videoinput'
-      label={cameraUnavailable ? '📷 Camera unavailable' : cameraEnabled ? '📷 Turn camera off' : '📷 Turn camera on'}
+      label={cameraUnavailable ? 'Camera unavailable' : 'Camera'}
+      icon='camera'
+      pressed={cameraUnavailable ? undefined : cameraEnabled}
+      off={cameraUnavailable || !cameraEnabled}
       toggleDisabled={!mediaControls || cameraUnavailable || localPresence === 'busy'}
       menuDisabled={!mediaControls || localPresence === 'busy'}
-      title={localPresence === 'busy' ? 'Turn off Busy to use Camera' : undefined}
+      title={localPresence === 'busy' ? 'Turn off Busy to use the camera' : undefined}
       failure={cameraUnavailable ? cameraFailure : undefined}
       loadChoice={() => deviceChoiceStore.load()}
       onToggle={toggleCamera}
@@ -467,7 +488,8 @@
     {#if audioOutputSupported}
       <DeviceSplitButton
         device='audiooutput'
-        label='🔈 Speaker'
+        label='Speaker'
+        icon='speaker'
         menuDisabled={!mediaControls}
         failure={undefined}
         loadChoice={() => deviceChoiceStore.load()}
@@ -481,7 +503,7 @@
       title={localPresence === 'busy' ? 'Turn off Busy to use Share screen' : undefined}
       onclick={toggleScreenShare}
     >
-      {shareUnsupported ? '🖥️ Share unavailable' : shareEnabled ? '🖥️ Stop sharing' : '🖥️ Share screen'}
+      <PixelIcon name='screen' />{shareUnsupported ? 'Share unavailable' : 'Share screen'}
     </button>
     <button
       type='button'
@@ -490,15 +512,15 @@
       title={shareEnabled && localPresence !== 'busy' ? 'Stop sharing your screen to use Busy' : localPresence === 'busy' ? 'Turn off Busy' : 'Turn on Busy'}
       onclick={toggleBusy}
     >
-      ⛔ Busy
+      <PixelIcon name='busy' />Busy
     </button>
     <button
       type='button'
       aria-pressed={membersOpen}
-      title={membersOpen ? 'Hide members list' : 'Show members list'}
+      title={membersOpen ? 'Hide people' : 'Show people'}
       onclick={() => (membersOpen = !membersOpen)}
     >
-      👥 Members
+      <PixelIcon name='people' />People
     </button>
   </div>
   {#if screenSharePopoverOpen}
@@ -544,7 +566,43 @@
     transform: translateX(-50%);
   }
 
+  .hud-strip {
+    position: absolute;
+    top: var(--space-4);
+    left: 50%;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  /* The regions let clicks through to the map; a notice with a button takes them back. */
+  .hud-notices {
+    position: fixed;
+    left: 50%;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  .hud-corner {
+    position: fixed;
+    top: var(--space-4);
+    left: var(--space-4);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    pointer-events: none;
+  }
+
   .media-controls button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
     border: none;
     background: var(--ink-3);
@@ -556,6 +614,12 @@
 
   .media-controls button:hover:not(:disabled) {
     background: var(--ink-2);
+  }
+
+  /* Pressed (Busy on, People open): paper fill. */
+  .media-controls button[aria-pressed='true'] {
+    background: var(--paper);
+    color: var(--ink-1);
   }
 
   .media-controls button:disabled {

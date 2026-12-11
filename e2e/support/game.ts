@@ -29,7 +29,7 @@ export async function enterTheOffice(page: Page, options: { camera?: boolean, mi
   await setEntrySwitch(page, 'Camera', camera)
   await setEntrySwitch(page, 'Microphone', microphone)
   await page.getByRole('button', { name: 'Enter' }).click()
-  await expect(page.getByRole('button', { name: /Mute|Unmute|Mic unavailable/ })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: /^Microphone/ })).toBeVisible({ timeout: 30_000 })
   await page.waitForFunction(() => '__kangeikaiE2E' in window)
 }
 
@@ -41,7 +41,11 @@ export async function position(page: Page): Promise<{ x: number, y: number }> {
   return page.evaluate(() => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.position())
 }
 
-export const muteButton = (page: Page) => page.getByRole('button', { name: /Mute|Unmute/ })
+export async function showToast(page: Page, message: string): Promise<void> {
+  await page.evaluate(text => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.toast(text), message)
+}
+
+export const muteButton = (page: Page) => page.getByRole('button', { name: 'Microphone', exact: true })
 
 /** Waits for the call to be in the given LiveKit room. A nearby person's tile shows up in the office long before a private room is connected, so tiles say nothing about this. */
 export async function waitForRoom(page: Page, room: 'office' | 'private'): Promise<void> {

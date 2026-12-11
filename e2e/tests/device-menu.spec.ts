@@ -25,9 +25,9 @@ test('choosing the listed camera keeps it on and the main part still toggles', a
   await page.getByRole('menuitemradio').first().click()
 
   await expect(page.getByRole('menu')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '📷 Turn camera off' })).toBeVisible()
-  await page.getByRole('button', { name: '📷 Turn camera off' }).click()
-  await expect(page.getByRole('button', { name: '📷 Turn camera on' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Camera', exact: true, pressed: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Camera', exact: true, pressed: true }).click()
+  await expect(page.getByRole('button', { name: 'Camera', exact: true, pressed: false })).toBeVisible()
   await context.close()
 })
 
@@ -35,7 +35,7 @@ test('the menus are off while Busy', async ({ browser }) => {
   const { page, context } = await newPlayer(browser, 'MenuBusy')
   await enterTheOffice(page)
 
-  await page.getByRole('button', { name: '⛔ Busy' }).click()
+  await page.getByRole('button', { name: 'Busy' }).click()
 
   await expect(page.getByRole('button', { name: 'Choose microphone' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Choose camera' })).toBeDisabled()

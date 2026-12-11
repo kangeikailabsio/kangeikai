@@ -8,9 +8,9 @@ test('two accounts in the office see each other in the members list', async ({ b
   await enterTheOffice(ana.page)
   await enterTheOffice(bruno.page)
 
-  await ana.page.getByRole('button', { name: /Members/ }).click()
+  await ana.page.getByRole('button', { name: 'People' }).click()
 
-  await expect(ana.page.getByText(/Members \(2\)/)).toBeVisible()
+  await expect(ana.page.getByText(/People \(2\)/)).toBeVisible()
   await expect(ana.page.locator('.member-name', { hasText: 'Bruno' })).toBeVisible()
   await ana.context.close()
   await bruno.context.close()
@@ -26,6 +26,6 @@ test('the same account joining from a second tab closes the first one with a not
   await enterTheOffice(secondTab)
 
   await expect(firstTab.getByRole('alert')).toHaveText(/joined from another tab or device/)
-  await expect(secondTab.getByRole('button', { name: /Mute|Unmute/ })).toBeVisible()
+  await expect(secondTab.getByRole('button', { name: 'Microphone', exact: true })).toBeVisible()
   await context.close()
 })

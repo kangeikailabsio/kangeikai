@@ -567,6 +567,7 @@ export class OfficeScene extends Phaser.Scene {
           },
           position: () => ({ x: this.avatar.x, y: this.avatar.y }),
           activeRoom: () => (this.avSession.privateRoom ? 'private' : 'office'),
+          toast: message => toastState.show(message),
         })
       : undefined
 

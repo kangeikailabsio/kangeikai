@@ -11,13 +11,8 @@
 
 <style>
   .hello-toast {
-    position: fixed;
-    /* Stacked below FollowIndicator's top-left pill (top: 16px) rather than at the same offset,
-       so the two don't overlap on the rare occasion both are showing at once. */
-    top: 56px;
-    left: var(--space-4);
-    z-index: 40;
     display: flex;
+    pointer-events: auto;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);

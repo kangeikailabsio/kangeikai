@@ -9,12 +9,12 @@ test('leaving a private room keeps each person\'s microphone as it was (issue #2
   const bruno = await newPlayer(browser, 'Bruno')
   await enterTheOffice(ana.page)
   await enterTheOffice(bruno.page)
-  await expect(ana.page.getByRole('button', { name: '🎤 Mute' })).toBeVisible()
-  await expect(bruno.page.getByRole('button', { name: '🎤 Mute' })).toBeVisible()
+  await expect(ana.page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible()
+  await expect(bruno.page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible()
 
   // Ana mutes on purpose before the conversation; Bruno stays unmuted.
   await muteButton(ana.page).click()
-  await expect(ana.page.getByRole('button', { name: '🔇 Unmute' })).toBeVisible()
+  await expect(ana.page.getByRole('button', { name: 'Microphone', exact: true, pressed: false })).toBeVisible()
 
   // They meet in a private zone: the call moves to a private room and they talk for a few seconds.
   const desk = privateZoneCenter('desk-01')
@@ -30,8 +30,8 @@ test('leaving a private room keeps each person\'s microphone as it was (issue #2
   await waitForRoom(bruno.page, 'office')
   await ana.page.waitForTimeout(SETTLE_AFTER_ROOM_SWITCH_MS)
 
-  await expect(bruno.page.getByRole('button', { name: '🎤 Mute' })).toBeVisible()
-  await expect(ana.page.getByRole('button', { name: '🔇 Unmute' })).toBeVisible()
+  await expect(bruno.page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible()
+  await expect(ana.page.getByRole('button', { name: 'Microphone', exact: true, pressed: false })).toBeVisible()
   await ana.context.close()
   await bruno.context.close()
 })
@@ -44,7 +44,7 @@ test('leaving a private room as soon as its call is up keeps the microphone and 
   await enterTheOffice(ana.page)
   await enterTheOffice(bruno.page)
   await cameraButton(bruno.page).click()
-  await expect(bruno.page.getByRole('button', { name: '📷 Turn camera off' })).toBeVisible()
+  await expect(bruno.page.getByRole('button', { name: 'Camera', exact: true, pressed: true })).toBeVisible()
 
   const desk = privateZoneCenter('desk-01')
   await teleport(ana.page, desk)
@@ -54,8 +54,8 @@ test('leaving a private room as soon as its call is up keeps the microphone and 
   await waitForRoom(bruno.page, 'office')
   await bruno.page.waitForTimeout(SETTLE_AFTER_ROOM_SWITCH_MS)
 
-  await expect(bruno.page.getByRole('button', { name: '🎤 Mute' })).toBeVisible()
-  await expect(bruno.page.getByRole('button', { name: '📷 Turn camera off' })).toBeVisible()
+  await expect(bruno.page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible()
+  await expect(bruno.page.getByRole('button', { name: 'Camera', exact: true, pressed: true })).toBeVisible()
   await ana.context.close()
   await bruno.context.close()
 })
@@ -75,7 +75,7 @@ test('leaving a zone while its private room is still connecting keeps the microp
   await bruno.page.waitForTimeout(SETTLE_AFTER_ROOM_SWITCH_MS)
 
   await waitForRoom(bruno.page, 'office')
-  await expect(bruno.page.getByRole('button', { name: '🎤 Mute' })).toBeVisible()
+  await expect(bruno.page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible()
   await ana.context.close()
   await bruno.context.close()
 })

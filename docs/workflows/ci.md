@@ -55,5 +55,10 @@ GitHub's runners (it depends on WebRTC between Chromium and a LiveKit container)
   with a dependency update tool later.
 - The jobs run in parallel and each installs the dependencies from the cache. The integration and
   e2e jobs need Docker, which GitHub-hosted Ubuntu runners provide.
+- The e2e job downloads only the Chromium binary (cached per Playwright version), not its system
+  libraries: the runner image ships Google Chrome, so they are already installed. Installing them
+  through apt stalled a runner for 4 to 5 minutes in about every other run (#319). If an image update
+  ever breaks Chromium's launch for a missing library, switch the suite to the preinstalled Chrome
+  (`channel: 'chrome'`) rather than bringing the apt step back.
 - Contributors need Docker only for `test:integration`, `test:coverage` of the server and `test:e2e`;
   `pnpm test:unit` needs nothing else.

@@ -136,12 +136,13 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Download Chromium and its system libraries
+      # Only the browser: the runner image ships Google Chrome, so Chromium's system libraries are
+      # already there. Installing them again went through apt, which stalled a runner for 4 to 5
+      # minutes in about every other run (#319).
+      - name: Download Chromium
         if: steps.browsers.outputs.cache-hit != 'true'
-        run: pnpm --filter @kangeikai/e2e exec playwright install --with-deps chromium
-      - name: Install Chromium's system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: pnpm --filter @kangeikai/e2e exec playwright install-deps chromium
+        timeout-minutes: 2
+        run: pnpm --filter @kangeikai/e2e exec playwright install chromium
 
       - name: Run the end-to-end tests
         run: pnpm test:e2e ${{ matrix.files }}

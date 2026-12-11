@@ -8,6 +8,8 @@
 
 
 html {
+  /* Every element inherits this (rule above): width includes padding and border. */
+  box-sizing: border-box;
   height: 100dvh;
   font-family: "Roboto Variable", sans-serif;
 }

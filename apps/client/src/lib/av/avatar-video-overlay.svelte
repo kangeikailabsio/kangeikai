@@ -92,16 +92,12 @@
 
 <style>
   .strip {
-    position: absolute;
-    top: var(--space-4);
-    left: 50%;
     display: flex;
     flex-wrap: nowrap;
     justify-content: center;
     gap: var(--space-3);
     max-width: min(1200px, 92vw);
     pointer-events: none;
-    transform: translateX(-50%);
   }
 
   /*

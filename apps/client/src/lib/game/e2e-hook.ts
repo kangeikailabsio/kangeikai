@@ -13,6 +13,8 @@ export interface E2eHook {
   position: () => { x: number, y: number }
   /** Which LiveKit room the call is in: `private` only once a private room is actually connected (a nearby person's tile shows up in the office long before that). */
   activeRoom: () => 'office' | 'private'
+  /** Shows a toast, so a test can check how notices stack without first reaching a state that raises one. */
+  toast: (message: string) => void
 }
 
 declare global {

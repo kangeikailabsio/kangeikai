@@ -15,7 +15,7 @@ test('signing up from the page leads to the entry form with the account name, th
   await expect(page.getByLabel('Name')).toHaveValue(account.name)
   await expect(page.getByRole('button', { name: 'Edit avatar' })).toBeVisible()
   await page.getByRole('button', { name: 'Enter' }).click()
-  await expect(page.getByRole('button', { name: /Mute|Unmute/ })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Microphone', exact: true })).toBeVisible({ timeout: 30_000 })
 })
 
 test('a wrong password is explained without saying which part was wrong', async ({ page }) => {

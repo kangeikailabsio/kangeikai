@@ -27,10 +27,6 @@
 
 <style>
   .connection-quality-indicator {
-    position: fixed;
-    top: 48px;
-    right: var(--space-4);
-    z-index: 30;
     display: flex;
     align-items: center;
     gap: var(--space-2);

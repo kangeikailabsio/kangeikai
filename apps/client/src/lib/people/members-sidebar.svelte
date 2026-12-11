@@ -10,7 +10,7 @@
 
 {#if open}
   <div class='members-sidebar'>
-    <div class='members-header'>Members ({rosterState.people.length})</div>
+    <div class='members-header'>People ({rosterState.people.length})</div>
     <ul class='members-list'>
       {#each rosterState.people as person (person.sessionId)}
         <li class='member-row'>

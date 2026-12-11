@@ -3,14 +3,21 @@
   import type { MediaFailureKind } from '$lib/av/devices/device-error'
   import type { DeviceOption } from '$lib/av/devices/device-list'
   import type { DeviceMenuContent } from '$lib/av/devices/device-menu-model'
+  import type { PixelIconName } from '$lib/ui/pixel-icon.svelte'
   import { listDevices, watchDevices } from '$lib/av/devices/device-list'
   import { deviceMenuContent, deviceNoun } from '$lib/av/devices/device-menu-model'
+  import PixelIcon from '$lib/ui/pixel-icon.svelte'
   import { onDestroy, tick } from 'svelte'
 
   interface Props {
     device: DeviceKind
-    /** The text of the main part, which keeps toggling the device on and off. */
+    /** The text of the main part, which keeps toggling the device on and off. A stable noun, not the action. */
     label: string
+    icon: PixelIconName
+    /** Whether the device is on (`aria-pressed` of the main part); left out when it cannot be toggled. */
+    pressed?: boolean
+    /** Draws the device as off: red ground and a slashed icon. */
+    off?: boolean
     /** The main part: off while busy, with no controls yet, or when the device cannot work at all. */
     toggleDisabled?: boolean
     /** The chevron: off while busy or with no controls, but open when the device failed, to say why. */
@@ -23,7 +30,7 @@
     onSelect: (deviceId: string) => void | Promise<void>
   }
 
-  const { device, label, toggleDisabled, menuDisabled, title, failure, loadChoice, onToggle, onSelect }: Props = $props()
+  const { device, label, icon, pressed, off = false, toggleDisabled, menuDisabled, title, failure, loadChoice, onToggle, onSelect }: Props = $props()
 
   const noun = $derived(deviceNoun(device))
 
@@ -112,8 +119,8 @@
 
 <div class='split' bind:this={root}>
   {#if onToggle}
-    <button type='button' class='main' disabled={toggleDisabled} {title} onclick={onToggle}>
-      {label}
+    <button type='button' class='main' class:off aria-pressed={pressed} disabled={toggleDisabled} {title} onclick={onToggle}>
+      <PixelIcon name={icon} {off} />{label}
     </button>
   {/if}
   <button
@@ -128,7 +135,7 @@
     bind:this={chevron}
     onclick={() => (open ? closeMenu() : void openMenu())}
   >
-    {#if !onToggle}{label}{/if} ▾
+    {#if !onToggle}<PixelIcon name={icon} />{label}{/if} ▾
   </button>
   {#if open}
     <!-- Keys are handled on the menu itself: it only takes them while one of its items has focus. -->
@@ -153,6 +160,9 @@
   }
 
   .split > button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-4);
     border: none;
     background: var(--ink-3);
@@ -170,6 +180,15 @@
   .chevron.solo {
     padding-inline: var(--space-4) !important;
     border-left: none !important;
+  }
+
+  .split > button:hover:not(:disabled) {
+    background: var(--ink-2);
+  }
+
+  /* A device that is off: red ground; the icon carries the slash. */
+  .main.off {
+    background: var(--busy-ground);
   }
 
   .split > button:disabled {

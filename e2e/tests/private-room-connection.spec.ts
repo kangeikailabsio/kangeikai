@@ -53,7 +53,7 @@ test('refreshing inside a private call and entering again puts the person back i
 
   await waitForRoom(ana.page, 'private')
   await expect(connectedTile(ana.page, 'Bruno')).toBeVisible()
-  await expect(ana.page.getByRole('button', { name: '📷 Turn camera off' })).toBeVisible()
+  await expect(ana.page.getByRole('button', { name: 'Camera', exact: true, pressed: true })).toBeVisible()
   await ana.context.close()
   await bruno.context.close()
 })

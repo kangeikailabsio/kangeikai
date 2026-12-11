@@ -17,6 +17,8 @@ export default antfu(
       // drizzle-kit's generated SQL migrations and snapshots (apps/server/drizzle).
       'apps/server/drizzle/**',
       '.claude/**',
+      // The Impeccable design skill's local working files (sketches, caches); git-ignored.
+      '**/.impeccable/**',
     ],
   },
   {

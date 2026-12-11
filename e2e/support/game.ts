@@ -5,6 +5,7 @@ interface E2eHook {
   teleport: (x: number, y: number) => void
   position: () => { x: number, y: number }
   activeRoom: () => 'office' | 'private'
+  toast: (message: string) => void
 }
 
 /** Puts the entry screen's switch for a device on or off and waits for it to say so. */

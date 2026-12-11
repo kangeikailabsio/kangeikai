@@ -1,6 +1,7 @@
 <script lang='ts'>
   import type { Snippet } from 'svelte'
   import GoogleButton from '$lib/auth/google-button.svelte'
+  import Spinner from '$lib/ui/spinner.svelte'
 
   interface Props {
     submitLabel: string
@@ -32,7 +33,7 @@
 
   <button class='submit' type='submit' disabled={pending}>
     {#if pending}
-      <span class='spinner' aria-hidden='true'></span>
+      <Spinner />
       {pendingLabel}
     {:else}
       {submitLabel}
@@ -87,27 +88,6 @@
   .submit:disabled {
     cursor: not-allowed;
     opacity: 0.8;
-  }
-
-  .spinner {
-    width: 14px;
-    height: 14px;
-    border: 2px solid rgb(255 255 255 / 40%);
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .spinner {
-      animation-duration: 2.4s;
-    }
   }
 
   .divider {

@@ -3,6 +3,7 @@
   import type { CharacterProfile, Profile } from './profile-schema'
   import { DeviceChoiceStore } from '$lib/av/devices/device-choice-store'
   import { DevicePreview, idleSnapshot } from '$lib/av/devices/device-preview'
+  import Spinner from '$lib/ui/spinner.svelte'
   import { createLocalTracks } from 'livekit-client'
   import { onDestroy, untrack } from 'svelte'
   import * as v from 'valibot'
@@ -123,7 +124,7 @@
       {/if}
       <button type='submit' class='enter' disabled={pending}>
         {#if pending}
-          <span class='spinner'></span> Connecting…
+          <Spinner /> Connecting…
         {:else}
           Enter
         {/if}
@@ -256,21 +257,6 @@
   .enter:disabled {
     cursor: not-allowed;
     opacity: 0.8;
-  }
-
-  .spinner {
-    width: 14px;
-    height: 14px;
-    border: 2px solid rgb(255 255 255 / 40%);
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 
   @media (max-width: 640px) {

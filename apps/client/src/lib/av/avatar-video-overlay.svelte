@@ -2,6 +2,7 @@
   import { attachVideoTrack } from '$lib/av/attach-video-track'
   import { screenShareOverlayState } from '$lib/av/screen-share-overlay-state.svelte'
   import { isErrorTile, isOverflowTile, isPendingTile, videoOverlayState } from '$lib/av/video-overlay-state.svelte'
+  import Spinner from '$lib/ui/spinner.svelte'
 
   function initial(name: string): string {
     return name.trim().charAt(0).toUpperCase() || '?'
@@ -15,11 +16,11 @@
         <span class='overflow-count'>+{tile.overflowCount}</span>
       </div>
     {:else if isPendingTile(tile)}
-      <!-- Still connecting (issue #141) — same spinner pattern as entry-form.svelte's submit button, sized for this dark tile instead. -->
+      <!-- Still connecting (issue #141). -->
       <div class='tile'>
         <div class='tile-content'>
           <div class='placeholder'>
-            <span class='connecting-spinner'></span>
+            <Spinner class='connecting-spinner' size={28} thickness={3} track='rgb(255 255 255 / 25%)' head='#e8a9c9' period={0.7} />
           </div>
         </div>
         <span class='name-label'>{tile.isLocal ? 'You' : tile.name}</span>
@@ -195,22 +196,6 @@
 
   .mic-dot.on {
     background: #22c55e;
-  }
-
-  /* Same spin technique as entry-form.svelte's submit-button spinner, sized/colored for this dark tile instead. */
-  .connecting-spinner {
-    width: 28px;
-    height: 28px;
-    border: 3px solid rgb(255 255 255 / 25%);
-    border-top-color: #e8a9c9;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-  }
-
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 
   .error-icon {

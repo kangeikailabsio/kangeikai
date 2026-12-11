@@ -43,6 +43,7 @@
   import { helloToastState } from '$lib/ui/hello-toast-state.svelte'
   import HelloToast from '$lib/ui/hello-toast.svelte'
   import { playNotificationSound } from '$lib/ui/notification-sound'
+  import Spinner from '$lib/ui/spinner.svelte'
   import { toastState } from '$lib/ui/toast-state.svelte'
   import Toast from '$lib/ui/toast.svelte'
   import { ConnectionQuality } from 'livekit-client'
@@ -431,7 +432,7 @@
       <p>Couldn't reach the server.</p>
       <button type='button' onclick={loadAccountProfile}>Try again</button>
     {:else}
-      <span class='session-spinner' aria-hidden='true'></span>
+      <Spinner size={20} track='#4a4a4a' />
       <p>Checking your session…</p>
     {/if}
   </div>
@@ -530,21 +531,6 @@
     color: #fff;
     cursor: pointer;
     font: inherit;
-  }
-
-  .session-spinner {
-    width: 20px;
-    height: 20px;
-    border: 2px solid #4a4a4a;
-    border-top-color: #fff;
-    border-radius: 50%;
-    animation: session-spin 0.8s linear infinite;
-  }
-
-  @keyframes session-spin {
-    to {
-      transform: rotate(360deg);
-    }
   }
 
   .game-container {

@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { FEATURES, GITHUB_URL, HERO, LICENSE_URL, mediaSources, STEPS } from '$lib/landing/landing-content'
+import { FEATURES, GITHUB_URL, HERO, LICENSE_URL, mediaSources, STEPS, stillSource } from '$lib/landing/landing-content'
 import { describe, expect, it } from 'vitest'
 
 describe('landing content (issue #229)', () => {
@@ -42,6 +42,23 @@ describe('landing content (issue #229)', () => {
     const clips = [HERO.media, ...FEATURES.map(feature => feature.media)].flatMap(media => (media.clip ? [media.clip] : []))
 
     expect(new Set(clips).size).toBe(clips.length)
+  })
+
+  it('shows something for every feature: a clip or a still, never a placeholder (issue #315)', () => {
+    for (const media of [HERO.media, ...FEATURES.map(feature => feature.media)])
+      expect(media.clip ?? media.still, media.alt).toBeTruthy()
+  })
+
+  it('resolves a still to its image under /landing', () => {
+    expect(stillSource('screen-share')).toBe('/landing/screen-share.jpg')
+  })
+
+  it('has every still it names in static/landing', () => {
+    const stills = [HERO.media, ...FEATURES.map(feature => feature.media)].flatMap(media => (media.still ? [media.still] : []))
+
+    expect(stills.length).toBeGreaterThan(0)
+    for (const still of stills)
+      expect(existsSync(new URL(`../../static${stillSource(still)}`, import.meta.url)), still).toBe(true)
   })
 
   it('links the footer to the repository and the AGPL-3.0 text', () => {

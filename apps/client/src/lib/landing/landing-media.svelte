@@ -1,6 +1,6 @@
 <script lang='ts'>
   import type { LandingMedia } from '$lib/landing/landing-content'
-  import { mediaSources } from '$lib/landing/landing-content'
+  import { mediaSources, stillSource } from '$lib/landing/landing-content'
   import { onMount } from 'svelte'
 
   /** The first thing on the page: its poster is requested with the HTML. Every other clip's poster waits until it is near the screen. */
@@ -48,20 +48,25 @@
   })
 </script>
 
-<div class='media'>
-  {#if sources}
-    <!-- WebM first (smaller), MP4 for the browsers that cannot play it. -->
-    <video bind:this={video} poster={eager ? sources.poster : undefined} preload='none' muted loop playsinline aria-label={media.alt}>
-      <source src={sources.webm} type='video/webm' />
-      <source src={sources.mp4} type='video/mp4' />
-    </video>
-  {:else}
-    <div class='placeholder' role='img' aria-label={media.alt}>
-      <span class='kind'>Video</span>
-      <span class='caption'>{media.alt}</span>
-    </div>
-  {/if}
-</div>
+{#if sources || media.still || import.meta.env.DEV}
+  <div class='media'>
+    {#if sources}
+      <!-- WebM first (smaller), MP4 for the browsers that cannot play it. -->
+      <video bind:this={video} poster={eager ? sources.poster : undefined} preload='none' muted loop playsinline aria-label={media.alt}>
+        <source src={sources.webm} type='video/webm' />
+        <source src={sources.mp4} type='video/mp4' />
+      </video>
+    {:else if media.still}
+      <img src={stillSource(media.still)} alt={media.alt} loading='lazy' width='1280' height='720' />
+    {:else}
+      <!-- A dev fallback for a feature that has neither a clip nor a still: never on the public page. -->
+      <div class='placeholder' role='img' aria-label={media.alt}>
+        <span class='kind'>Video</span>
+        <span class='caption'>{media.alt}</span>
+      </div>
+    {/if}
+  </div>
+{/if}
 
 <style>
   .media {
@@ -72,7 +77,8 @@
     box-shadow: var(--shadow-block);
   }
 
-  video {
+  video,
+  img {
     display: block;
     width: 100%;
     height: 100%;

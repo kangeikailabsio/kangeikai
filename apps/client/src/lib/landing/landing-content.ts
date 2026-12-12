@@ -3,14 +3,17 @@
  * and the media can be swapped without touching markup (issue #229).
  *
  * Media are short muted loops (issue #242): a `clip` name
- * stands for `static/landing/<clip>.mp4`, `<clip>.webm` and `<clip>-poster.jpg`. A feature without
- * a `clip` shows a placeholder until its clip exists.
+ * stands for `static/landing/<clip>.mp4`, `<clip>.webm` and `<clip>-poster.jpg`. A feature that has
+ * no clip yet shows a `still`, an image in `static/landing/<still>.jpg`. Every feature has one or the
+ * other: the page never shows a placeholder (issue #315).
  */
 
 export interface LandingMedia {
-  /** Name of the clip in `static/landing/`; leave undefined to show the placeholder. */
+  /** Name of the clip in `static/landing/`. */
   clip?: string
-  /** Describes what the clip shows — used as the placeholder label and as the video's accessible name. */
+  /** Name of a still image in `static/landing/`, for a feature without a clip. */
+  still?: string
+  /** Describes what the media shows: the video's or the image's accessible name. */
   alt: string
 }
 
@@ -27,6 +30,11 @@ export function mediaSources(clip: string): LandingMediaSources {
     webm: `/landing/${clip}.webm`,
     poster: `/landing/${clip}-poster.jpg`,
   }
+}
+
+/** Public path of a still image. */
+export function stillSource(still: string): string {
+  return `/landing/${still}.jpg`
 }
 
 export interface LandingFeature {
@@ -74,13 +82,13 @@ export const FEATURES: readonly LandingFeature[] = [
     id: 'screen-share',
     title: 'Screen sharing',
     description: 'Share your screen with whoever is in the conversation, and open it full screen when you need the detail.',
-    media: { alt: 'Sharing a screen and expanding it to full screen' },
+    media: { still: 'screen-share', alt: 'A colleague\'s shared screen opened full screen, with a Minimize button to go back to the office' },
   },
   {
     id: 'games',
     title: 'Games at the break table',
     description: 'Challenge a coworker to a game of pool without leaving the office.',
-    media: { alt: 'Two avatars playing pool at a table' },
+    media: { still: 'games', alt: 'A game of pool against the bot, with the table, both players and the Shoot button' },
   },
   {
     id: 'your-avatar',

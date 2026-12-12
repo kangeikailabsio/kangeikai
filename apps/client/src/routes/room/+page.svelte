@@ -43,6 +43,9 @@
   import AttentionModal from '$lib/ui/attention-modal.svelte'
   import { isDesktopNow } from '$lib/ui/desktop-only'
   import DesktopOnlyNotice from '$lib/ui/desktop-only-notice.svelte'
+  import { greetingText } from '$lib/ui/greeting'
+  import { greetingState } from '$lib/ui/greeting-state.svelte'
+  import Greeting from '$lib/ui/greeting.svelte'
   import { helloToastState } from '$lib/ui/hello-toast-state.svelte'
   import HelloToast from '$lib/ui/hello-toast.svelte'
   import { playNotificationSound } from '$lib/ui/notification-sound'
@@ -230,6 +233,7 @@
     avatarProfileState.close()
     followState.stop()
     helloToastState.dismiss()
+    greetingState.dismiss()
     attentionModalState.dismiss()
     game.events.on(ROOM_CONNECTION_READY_EVENT, (roomConnection: RoomConnection) => {
       unwireRoster = rosterState.connect(roomConnection)
@@ -269,6 +273,7 @@
 
     game.events.on(ROOM_JOINED_EVENT, () => {
       connecting = false
+      greetOnArrival(profile.displayName)
     })
 
     // "Say Hello" (issue #157).
@@ -304,6 +309,7 @@
       avatarProfileState.close()
       followState.stop()
       helloToastState.dismiss()
+      greetingState.dismiss()
       attentionModalState.dismiss()
     })
   }
@@ -399,6 +405,20 @@
     await officeScene?.toggleBusyPresence()
   }
 
+  /**
+   * Says who is in when the person arrives (#336), once per entry: the join event fires only for
+   * the first connection, not for a reconnect. It waits a tick so the roster has taken in the
+   * people already there, and it stays quiet for someone who arrives busy.
+   */
+  function greetOnArrival(name: string): void {
+    setTimeout(() => {
+      if (localPresence === 'busy')
+        return
+      const others = rosterState.people.filter(person => !person.isLocal).length
+      greetingState.show(greetingText(name, others))
+    }, 0)
+  }
+
   function goToAvatar(sessionId: string): void {
     const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
     officeScene?.walkToAvatar(sessionId)
@@ -456,6 +476,7 @@
       <div class='hud-notices' style:top='{noticesTop}px'>
         <ConnectionStatusBanner state={connectionState} />
         <BusyBanner active={localPresence === 'busy'} />
+        <Greeting />
         <HelloToast />
         <Toast />
       </div>

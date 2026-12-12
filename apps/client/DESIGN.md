@@ -119,8 +119,8 @@ components:
 > world chosen in #307 (concept roll `seed:8d17f6a36c9ac6b8`, the assigned direction "Isotype").
 > The tokens and primitives are shipped in `src/app.css` and used by every surface (#309), the room
 > HUD has its regions and toggle states (#310), and the People list and the dialogs are keyboard
-> reachable (#311, #312). What is **not built yet** is marked *Planned*: stepped corners, the
-> isotype block and the greeting. Everything else here describes the code.
+> reachable (#311, #312). What is **not built yet** is marked *Planned*: stepped corners and the
+> isotype block. Everything else here describes the code.
 
 ## Overview
 
@@ -287,9 +287,14 @@ row, the profile takes focus and gives it back to the row on Escape or Close; a 
 never moves focus. The place of each person is *Planned*.
 
 ### Notices
-Every notice goes in the notification column: the toast and the hello toast are Ink 2 boxes with
-the one-block shadow; the busy notice and the lost-connection banner are Busy Red Ground. A
-notice that needs no answer lets clicks through; one with a button (hello) takes them.
+Every notice goes in the notification column: the toast, the hello toast and the greeting are Ink 2
+boxes with the one-block shadow; the busy notice and the lost-connection banner are Busy Red
+Ground. A notice that needs no answer lets clicks through; one with a button (hello) takes them.
+
+The greeting is the first thing the office says: "Welcome back, Leo. 4 people are in" (the others,
+not the person; "You're the first one in." when alone). It shows once on arrival, goes away after a
+few seconds or when dismissed (its × takes clicks, the rest lets them through), and stays quiet for
+someone who arrives busy.
 
 ### Dialogs
 Native `<dialog>` opened with `showModal()`, on Ink 1 with the one-block shadow, named by its
@@ -321,7 +326,6 @@ read the CSS tokens. Moving it to Jost and the ink ramp is *Planned*.
 - **Isotype block (signature):** at the top of the People rail, one line per place ("Meeting
   table", "Open floor", "Desks") with its figures in a row, on Ink 2 with stepped corners. A person
   joining or moving adds or moves one figure in place.
-- **Greeting:** "Welcome back, Leo. 4 people are in", an Ink 2 box in the notification column.
 - **The person's place** under the name in each People row.
 
 ## Do's and Don'ts

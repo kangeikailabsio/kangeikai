@@ -1,29 +1,47 @@
 <script lang='ts'>
   import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
+
+  let dialog: HTMLDialogElement | undefined = $state()
+
+  // A native modal dialog: it takes focus (the OK button is its first control, and the game's
+  // keys are blocked while it is open), traps Tab, and Escape counts as OK.
+  $effect(() => {
+    if (dialog && !dialog.open)
+      dialog.showModal()
+  })
 </script>
 
 {#if attentionModalState.fromDisplayName}
-  <div class='attention-overlay' role='dialog' aria-modal='true' aria-label='Attention'>
+  <dialog class='attention-overlay' aria-labelledby='attention-message' bind:this={dialog} onclose={() => attentionModalState.dismiss()}>
     <div class='attention-modal'>
-      <p>{attentionModalState.fromDisplayName} wants your attention 🔔</p>
+      <p id='attention-message'>{attentionModalState.fromDisplayName} wants your attention 🔔</p>
       <button type='button' class='btn btn-primary' onclick={() => attentionModalState.dismiss()}>OK</button>
     </div>
-  </div>
+  </dialog>
 {/if}
 
 <style>
+  /* In the top layer, above every other overlay: while open, this blocks interaction with the
+     rest of the screen (#158's grill), unlike the Hello toast, which never blocks anything. */
   .attention-overlay {
-    position: fixed;
-    inset: 0;
-    /* Above every other overlay (toasts, panels, popovers all sit at 40 or below) — while open,
-       this blocks interaction with the rest of the screen (#158's grill), unlike the Hello
-       toast, which never blocks anything. */
-    z-index: 50;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    margin: auto;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--paper);
+  }
+
+  .attention-overlay::backdrop {
     background: var(--scrim);
-    pointer-events: auto;
+  }
+
+  /* Without the shake, a still frame around the screen is what says "look here". */
+  @media (prefers-reduced-motion: reduce) {
+    .attention-overlay::backdrop {
+      box-shadow: inset 0 0 0 var(--space-2) var(--paper);
+    }
   }
 
   .attention-modal {

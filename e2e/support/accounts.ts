@@ -35,9 +35,12 @@ export interface Player {
 }
 
 /** A signed-in player in a context of their own (a separate browser profile, as another person would have). */
-export async function newPlayer(browser: Browser, name: string): Promise<Player> {
+export async function newPlayer(browser: Browser, name: string, options: { reducedMotion?: boolean } = {}): Promise<Player> {
   // Contexts made with `browser.newContext()` do not inherit the config's `use` options.
-  const context = await browser.newContext({ permissions: ['microphone', 'camera'] })
+  const context = await browser.newContext({
+    permissions: ['microphone', 'camera'],
+    ...(options.reducedMotion ? { reducedMotion: 'reduce' as const } : {}),
+  })
   const account = newAccount(name)
   await signUp(context, account)
   return { account, context, page: await context.newPage() }

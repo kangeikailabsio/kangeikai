@@ -19,6 +19,7 @@ import { videoOverlayState } from '$lib/av/video-overlay-state.svelte'
 import { buildCharacterManifest } from '$lib/character/character-pieces'
 import { composeCharacterSheets, loadImageElement } from '$lib/character/compose-character'
 import { BusyPresenceStore } from '$lib/entry/busy-presence-store'
+import { attentionEffect } from '$lib/game/attention-effect'
 import { clampedCameraCenter, clampZoom, fitToMapZoom } from '$lib/game/camera/camera-math'
 import { registerE2eHook } from '$lib/game/e2e-hook'
 import { Avatar, AVATAR_FRAME_RANGES, getSpriteAnimation, MOTION_STATE_ANIMATIONS } from '$lib/game/entities/avatar'
@@ -648,6 +649,12 @@ export class OfficeScene extends Phaser.Scene {
   private handleInteractionReceived(payload: InteractionReceivedPayload): void {
     if (payload.kind === 'hello') {
       this.game.events.emit(HELLO_RECEIVED_EVENT, payload)
+      return
+    }
+
+    // Reduced motion: no shake, so the modal (which carries a still highlight) comes straight away.
+    if (attentionEffect({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches }) === 'highlight') {
+      this.game.events.emit(ATTENTION_RECEIVED_EVENT, payload)
       return
     }
 

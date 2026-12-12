@@ -91,7 +91,7 @@ function fakeRoom(name: string) {
   return room as unknown as Room & typeof room
 }
 
-const zones = [{ id: 1, name: 'desk-01', label: 'Desk 1', x: 0, y: 0, width: 100, height: 100 }]
+const zones = [{ id: 1, name: 'desk-01', label: 'Desk 1', group: 'Desk 1', x: 0, y: 0, width: 100, height: 100 }]
 const inZone: AvatarPosition = { x: 50, y: 50, presence: 'available' }
 const outside: AvatarPosition = { x: 500, y: 500, presence: 'available' }
 const withNeighbour = new Map<string, AvatarPosition>([['remote-1', { x: 60, y: 60, presence: 'available' }]])

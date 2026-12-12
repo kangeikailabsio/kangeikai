@@ -7810,6 +7810,11 @@
                          "value":"Desk 1"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7831,6 +7836,11 @@
                          "name":"label",
                          "type":"string",
                          "value":"Desk 2"
+                        },
+                        {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
                         },
                         {
                          "name":"private",
@@ -7856,6 +7866,11 @@
                          "value":"Desk 3"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7877,6 +7892,11 @@
                          "name":"label",
                          "type":"string",
                          "value":"Desk 4"
+                        },
+                        {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
                         },
                         {
                          "name":"private",
@@ -7902,6 +7922,11 @@
                          "value":"Desk 5"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7923,6 +7948,11 @@
                          "name":"label",
                          "type":"string",
                          "value":"Desk 6"
+                        },
+                        {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
                         },
                         {
                          "name":"private",
@@ -7948,6 +7978,11 @@
                          "value":"Desk 7"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7969,6 +8004,11 @@
                          "name":"label",
                          "type":"string",
                          "value":"Desk 8"
+                        },
+                        {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
                         },
                         {
                          "name":"private",
@@ -7994,6 +8034,11 @@
                          "value":"Desk 9"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8015,6 +8060,11 @@
                          "name":"label",
                          "type":"string",
                          "value":"Desk 10"
+                        },
+                        {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
                         },
                         {
                          "name":"private",
@@ -8040,6 +8090,11 @@
                          "value":"Desk 11"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8061,6 +8116,11 @@
                          "name":"label",
                          "type":"string",
                          "value":"Desk 12"
+                        },
+                        {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
                         },
                         {
                          "name":"private",
@@ -8086,6 +8146,11 @@
                          "value":"Desk 13"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8107,6 +8172,11 @@
                          "name":"label",
                          "type":"string",
                          "value":"Desk 14"
+                        },
+                        {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
                         },
                         {
                          "name":"private",
@@ -8132,6 +8202,11 @@
                          "value":"Desk 15"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8155,6 +8230,11 @@
                          "value":"Desk 16"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Desks"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8174,6 +8254,11 @@
                  "properties":[
                         {
                          "name":"label",
+                         "type":"string",
+                         "value":"Reunion room"
+                        },
+                        {
+                         "name":"group",
                          "type":"string",
                          "value":"Reunion room"
                         },
@@ -8201,6 +8286,11 @@
                          "value":"Kitchen"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Kitchen"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8224,6 +8314,11 @@
                          "value":"Living room"
                         },
                         {
+                         "name":"group",
+                         "type":"string",
+                         "value":"Living room"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8243,6 +8338,11 @@
                  "properties":[
                         {
                          "name":"label",
+                         "type":"string",
+                         "value":"Game room"
+                        },
+                        {
+                         "name":"group",
                          "type":"string",
                          "value":"Game room"
                         },

@@ -22,6 +22,8 @@ export interface PrivateZone {
   name: string
   /** What people read on the map (#337): the object's `label` property, else a readable version of `name`. */
   label: string
+  /** The line the zone counts under in a summary of who is where (#345): "Desks" for every desk, its own label for a room. The object's `group` property, else the label. */
+  group: string
   x: number
   y: number
   width: number
@@ -39,9 +41,13 @@ export function humanizeZoneName(name: string): string {
   return words === '' ? 'Private area' : words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+function textProperty(object: TiledSpaceObject, name: string): string | undefined {
+  const value = object.properties?.find(property => property.name === name)?.value
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+}
+
 function zoneLabel(object: TiledSpaceObject): string {
-  const label = object.properties?.find(property => property.name === 'label')?.value
-  return typeof label === 'string' && label.trim() !== '' ? label.trim() : humanizeZoneName(object.name)
+  return textProperty(object, 'label') ?? humanizeZoneName(object.name)
 }
 
 function isPrivate(object: TiledSpaceObject): boolean {
@@ -57,6 +63,7 @@ export function resolvePrivateZones(objects: readonly TiledSpaceObject[]): Priva
     id: object.id,
     name: object.name,
     label: zoneLabel(object),
+    group: textProperty(object, 'group') ?? zoneLabel(object),
     x: object.x ?? 0,
     y: object.y ?? 0,
     width: object.width ?? 0,

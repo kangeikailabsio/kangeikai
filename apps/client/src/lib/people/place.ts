@@ -22,5 +22,5 @@ export function placeOf(zones: readonly PrivateZone[], position: { x: number, y:
   if (!position)
     return undefined
   const zone = privateZoneAt(zones, position.x, position.y)
-  return zone ? { label: zone.label, group: zone.label } : { label: OPEN_FLOOR, group: OPEN_FLOOR }
+  return zone ? { label: zone.label, group: zone.group } : { label: OPEN_FLOOR, group: OPEN_FLOOR }
 }

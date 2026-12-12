@@ -179,3 +179,44 @@ test('the People list says where each person is, and keeps saying it as they mov
   await ana.context.close()
   await bruno.context.close()
 })
+
+test('the isotype block counts who is where, per place, and follows people as they move', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'BlockAna')
+  const bruno = await newPlayer(browser, 'BlockBruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  await teleport(ana.page, OPEN_FLOOR)
+  await teleport(bruno.page, DESK_1)
+  await ana.page.getByRole('button', { name: 'People' }).click()
+  const block = ana.page.locator('.isotype-block')
+
+  // Every desk counts under "Desks", not under its own name.
+  await expect(block.getByRole('listitem').filter({ hasText: 'Desks, 1 person' })).toBeVisible()
+  await expect(block.getByRole('listitem').filter({ hasText: 'Open floor, 1 person' })).toBeVisible()
+  // The figures are drawn, not read: the text says it all.
+  await expect(block.locator('.figures').first()).toHaveAttribute('aria-hidden', 'true')
+  await expect(block.locator('.presence-figure').first()).toBeVisible()
+
+  await teleport(bruno.page, OPEN_FLOOR)
+
+  await expect(block.getByRole('listitem').filter({ hasText: 'Open floor, 2 people' })).toBeVisible()
+  // A place nobody is in has no line.
+  await expect(block.getByRole('listitem').filter({ hasText: 'Desks' })).toHaveCount(0)
+  await ana.context.close()
+  await bruno.context.close()
+})
+
+test('the block and the list scroll together under the fixed People title', async ({ browser }) => {
+  const { page, context } = await newPlayer(browser, 'BlockScroll')
+  await enterTheOffice(page)
+  await teleport(page, OPEN_FLOOR)
+  await page.getByRole('button', { name: 'People' }).click()
+
+  const body = page.locator('.members-body')
+  await expect(body.locator('.isotype-block')).toBeVisible()
+  await expect(body.locator('.members-list')).toBeVisible()
+  await expect(body).toHaveCSS('overflow-y', 'auto')
+  // The title is outside the scrolling body, so it stays put.
+  await expect(body.getByRole('heading', { name: /^People/ })).toHaveCount(0)
+  await context.close()
+})

@@ -359,3 +359,10 @@ endereçado, remova-o daqui (a issue/PR que o resolve passa a ser a fonte de ver
   "Forgot password?" no sign-in, a mesma resposta exista ou não o endereço, e limite de requisições como na
   [#293](https://github.com/kangeikailabsio/kangeikai/issues/293). A verificação de email no cadastro
   depende do mesmo transporte.
+- **Sala no celular: só o aviso "é para computador"** — [#316](https://github.com/kangeikailabsio/kangeikai/issues/316):
+  abaixo de 900 px de largura, ou num aparelho só de toque (ponteiro grosseiro sem hover), `/room` mostra um
+  aviso com um link para a página inicial, sem montar o jogo nem consultar a sessão. A landing, o login e o
+  cadastro continuam responsivos. Ficaram de fora: qualquer layout de celular para a HUD (barra de mídia
+  compacta, andar tocando na tela, abrir o perfil sem hover) e o ajuste do tamanho da janela com a sala
+  aberta (uma vez dentro, redimensionar não tira a pessoa de lá). Para uma tela estreita no computador, o
+  aviso some ao alargar a janela.

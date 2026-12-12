@@ -41,6 +41,8 @@
   import { rosterState } from '$lib/people/roster-state.svelte'
   import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
   import AttentionModal from '$lib/ui/attention-modal.svelte'
+  import { isDesktopNow } from '$lib/ui/desktop-only'
+  import DesktopOnlyNotice from '$lib/ui/desktop-only-notice.svelte'
   import { helloToastState } from '$lib/ui/hello-toast-state.svelte'
   import HelloToast from '$lib/ui/hello-toast.svelte'
   import { playNotificationSound } from '$lib/ui/notification-sound'
@@ -53,7 +55,7 @@
   import Phaser from 'phaser'
   import { onDestroy, onMount } from 'svelte'
 
-  let gameContainer: HTMLDivElement
+  let gameContainer: HTMLDivElement | undefined = $state()
   // $state so FpsDisplay (issue #130), passed this by reference, re-renders correctly if it
   // ever changes while mounted — not just relying on the {#if activeProfile && !connecting} block
   // remounting at exactly the right time.
@@ -145,8 +147,21 @@
     }
   }
 
+  // The office is for a computer (#316): on a phone or a narrow window nothing is loaded, not even
+  // the session check, and a notice stands in. Widening the window brings the office in; once it is
+  // in, resizing never takes it away.
+  let desktop = $state(isDesktopNow())
+
+  function handleResize(): void {
+    if (!desktop && isDesktopNow()) {
+      desktop = true
+      void loadAccountProfile()
+    }
+  }
+
   onMount(() => {
-    void loadAccountProfile()
+    if (desktop)
+      void loadAccountProfile()
   })
 
   async function signOut(): Promise<void> {
@@ -417,119 +432,125 @@
   <title>{roomTitle({ busy: localPresence === 'busy', connection: connectionState })}</title>
 </svelte:head>
 
-<div class='game-container' bind:this={gameContainer}>
-  {#if activeProfile && !connecting}
-    <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
-    <ScreenShareOverlay />
-    <BusyOverlay active={localPresence === 'busy'} />
-    <MembersSidebar open={membersOpen} />
-    <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} />
-    {#if gameSessionState.open}<PoolOverlay />{/if}
-    <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->
-    <div class='hud-corner'>
-      <FollowIndicator onStop={stopFollowing} />
-      <FpsDisplay {game} />
-      <ConnectionQualityIndicator quality={connectionQuality} />
-    </div>
-    <!-- Every notice, in one column below the video strip (#310). -->
-    <div class='hud-notices' style:top='{noticesTop}px'>
-      <ConnectionStatusBanner state={connectionState} />
-      <BusyBanner active={localPresence === 'busy'} />
-      <HelloToast />
-      <Toast />
-    </div>
-    <AttentionModal />
-    <PoolKickModal />
-  {/if}
-</div>
+<svelte:window onresize={handleResize} />
 
-{#if sessionState !== 'ready' || !accountProfile}
-  <div class='session-screen' role={sessionState === 'unreachable' ? 'alert' : 'status'}>
-    {#if sessionState === 'unreachable'}
-      <p>Couldn't reach the server.</p>
-      <button type='button' class='btn btn-ghost' onclick={loadAccountProfile}>Try again</button>
-    {:else}
-      <Spinner size={20} track='var(--ink-3)' head='var(--paper)' />
-      <p>Checking your session…</p>
+{#if !desktop}
+  <DesktopOnlyNotice />
+{:else}
+  <div class='game-container' bind:this={gameContainer}>
+    {#if activeProfile && !connecting}
+      <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
+      <ScreenShareOverlay />
+      <BusyOverlay active={localPresence === 'busy'} />
+      <MembersSidebar open={membersOpen} />
+      <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} />
+      {#if gameSessionState.open}<PoolOverlay />{/if}
+      <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->
+      <div class='hud-corner'>
+        <FollowIndicator onStop={stopFollowing} />
+        <FpsDisplay {game} />
+        <ConnectionQualityIndicator quality={connectionQuality} />
+      </div>
+      <!-- Every notice, in one column below the video strip (#310). -->
+      <div class='hud-notices' style:top='{noticesTop}px'>
+        <ConnectionStatusBanner state={connectionState} />
+        <BusyBanner active={localPresence === 'busy'} />
+        <HelloToast />
+        <Toast />
+      </div>
+      <AttentionModal />
+      <PoolKickModal />
     {/if}
   </div>
-{:else if !activeProfile || connecting}
-  <EntryForm initialProfile={accountProfile} onConfirm={handleEntryConfirm} onSignOut={signOut} {joinError} pending={connecting} />
-{:else}
-  <div class='media-controls'>
-    <DeviceSplitButton
-      device='audioinput'
-      label={micUnavailable ? 'Microphone unavailable' : 'Microphone'}
-      icon='microphone'
-      pressed={micUnavailable ? undefined : micEnabled}
-      off={micUnavailable || !micEnabled}
-      toggleDisabled={!mediaControls || micUnavailable || localPresence === 'busy'}
-      menuDisabled={!mediaControls || localPresence === 'busy'}
-      title={localPresence === 'busy' ? 'Turn off Busy to use the microphone' : undefined}
-      failure={micUnavailable ? micFailure : undefined}
-      loadChoice={() => deviceChoiceStore.load()}
-      onToggle={toggleMicrophone}
-      onSelect={deviceId => selectDevice('audioinput', deviceId)}
-    />
-    <DeviceSplitButton
-      device='videoinput'
-      label={cameraUnavailable ? 'Camera unavailable' : 'Camera'}
-      icon='camera'
-      pressed={cameraUnavailable ? undefined : cameraEnabled}
-      off={cameraUnavailable || !cameraEnabled}
-      toggleDisabled={!mediaControls || cameraUnavailable || localPresence === 'busy'}
-      menuDisabled={!mediaControls || localPresence === 'busy'}
-      title={localPresence === 'busy' ? 'Turn off Busy to use the camera' : undefined}
-      failure={cameraUnavailable ? cameraFailure : undefined}
-      loadChoice={() => deviceChoiceStore.load()}
-      onToggle={toggleCamera}
-      onSelect={deviceId => selectDevice('videoinput', deviceId)}
-    />
-    {#if audioOutputSupported}
+
+  {#if sessionState !== 'ready' || !accountProfile}
+    <div class='session-screen' role={sessionState === 'unreachable' ? 'alert' : 'status'}>
+      {#if sessionState === 'unreachable'}
+        <p>Couldn't reach the server.</p>
+        <button type='button' class='btn btn-ghost' onclick={loadAccountProfile}>Try again</button>
+      {:else}
+        <Spinner size={20} track='var(--ink-3)' head='var(--paper)' />
+        <p>Checking your session…</p>
+      {/if}
+    </div>
+  {:else if !activeProfile || connecting}
+    <EntryForm initialProfile={accountProfile} onConfirm={handleEntryConfirm} onSignOut={signOut} {joinError} pending={connecting} />
+  {:else}
+    <div class='media-controls'>
       <DeviceSplitButton
-        device='audiooutput'
-        label='Speaker'
-        icon='speaker'
-        menuDisabled={!mediaControls}
-        failure={undefined}
+        device='audioinput'
+        label={micUnavailable ? 'Microphone unavailable' : 'Microphone'}
+        icon='microphone'
+        pressed={micUnavailable ? undefined : micEnabled}
+        off={micUnavailable || !micEnabled}
+        toggleDisabled={!mediaControls || micUnavailable || localPresence === 'busy'}
+        menuDisabled={!mediaControls || localPresence === 'busy'}
+        title={localPresence === 'busy' ? 'Turn off Busy to use the microphone' : undefined}
+        failure={micUnavailable ? micFailure : undefined}
         loadChoice={() => deviceChoiceStore.load()}
-        onSelect={deviceId => selectDevice('audiooutput', deviceId)}
+        onToggle={toggleMicrophone}
+        onSelect={deviceId => selectDevice('audioinput', deviceId)}
+      />
+      <DeviceSplitButton
+        device='videoinput'
+        label={cameraUnavailable ? 'Camera unavailable' : 'Camera'}
+        icon='camera'
+        pressed={cameraUnavailable ? undefined : cameraEnabled}
+        off={cameraUnavailable || !cameraEnabled}
+        toggleDisabled={!mediaControls || cameraUnavailable || localPresence === 'busy'}
+        menuDisabled={!mediaControls || localPresence === 'busy'}
+        title={localPresence === 'busy' ? 'Turn off Busy to use the camera' : undefined}
+        failure={cameraUnavailable ? cameraFailure : undefined}
+        loadChoice={() => deviceChoiceStore.load()}
+        onToggle={toggleCamera}
+        onSelect={deviceId => selectDevice('videoinput', deviceId)}
+      />
+      {#if audioOutputSupported}
+        <DeviceSplitButton
+          device='audiooutput'
+          label='Speaker'
+          icon='speaker'
+          menuDisabled={!mediaControls}
+          failure={undefined}
+          loadChoice={() => deviceChoiceStore.load()}
+          onSelect={deviceId => selectDevice('audiooutput', deviceId)}
+        />
+      {/if}
+      <button
+        type='button'
+        aria-pressed={shareEnabled}
+        disabled={!mediaControls || shareUnsupported || shareCapturing || localPresence === 'busy'}
+        title={localPresence === 'busy' ? 'Turn off Busy to use Share screen' : undefined}
+        onclick={toggleScreenShare}
+      >
+        <PixelIcon name='screen' />{shareUnsupported ? 'Share unavailable' : 'Share screen'}
+      </button>
+      <button
+        type='button'
+        aria-pressed={localPresence === 'busy'}
+        disabled={shareEnabled && localPresence !== 'busy'}
+        title={shareEnabled && localPresence !== 'busy' ? 'Stop sharing your screen to use Busy' : localPresence === 'busy' ? 'Turn off Busy' : 'Turn on Busy'}
+        onclick={toggleBusy}
+      >
+        <PixelIcon name='busy' />Busy
+      </button>
+      <button
+        type='button'
+        aria-pressed={membersOpen}
+        title={membersOpen ? 'Hide people' : 'Show people'}
+        onclick={() => (membersOpen = !membersOpen)}
+      >
+        <PixelIcon name='people' />People
+      </button>
+    </div>
+    {#if screenSharePopoverOpen}
+      <ScreenShareQualityPopover
+        selected={screenShareQualityChoice}
+        audioSelected={screenShareAudioChoice}
+        onConfirm={confirmScreenShareQuality}
+        onCancel={cancelScreenShareQuality}
       />
     {/if}
-    <button
-      type='button'
-      aria-pressed={shareEnabled}
-      disabled={!mediaControls || shareUnsupported || shareCapturing || localPresence === 'busy'}
-      title={localPresence === 'busy' ? 'Turn off Busy to use Share screen' : undefined}
-      onclick={toggleScreenShare}
-    >
-      <PixelIcon name='screen' />{shareUnsupported ? 'Share unavailable' : 'Share screen'}
-    </button>
-    <button
-      type='button'
-      aria-pressed={localPresence === 'busy'}
-      disabled={shareEnabled && localPresence !== 'busy'}
-      title={shareEnabled && localPresence !== 'busy' ? 'Stop sharing your screen to use Busy' : localPresence === 'busy' ? 'Turn off Busy' : 'Turn on Busy'}
-      onclick={toggleBusy}
-    >
-      <PixelIcon name='busy' />Busy
-    </button>
-    <button
-      type='button'
-      aria-pressed={membersOpen}
-      title={membersOpen ? 'Hide people' : 'Show people'}
-      onclick={() => (membersOpen = !membersOpen)}
-    >
-      <PixelIcon name='people' />People
-    </button>
-  </div>
-  {#if screenSharePopoverOpen}
-    <ScreenShareQualityPopover
-      selected={screenShareQualityChoice}
-      audioSelected={screenShareAudioChoice}
-      onConfirm={confirmScreenShareQuality}
-      onCancel={cancelScreenShareQuality}
-    />
   {/if}
 {/if}
 

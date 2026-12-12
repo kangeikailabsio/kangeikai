@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { newPlayer } from '../support/accounts'
+import { newAccount, newPlayer, signUp } from '../support/accounts'
 
 const PHONE = { width: 390, height: 844 }
 
@@ -40,5 +40,25 @@ test('every control on the entry screen shows the focus ring when reached with t
     await expect(focused, `focus ring on "${label}"`).toHaveCSS('outline-width', '2px')
   }
   expect(seen.length).toBe(8)
+  await context.close()
+})
+
+test('on a phone the room shows the desktop-only notice and does not load the office', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })
+  await signUp(context, newAccount('Phone'))
+  const page = await context.newPage()
+  let askedForTheSession = false
+  page.on('request', (request) => {
+    if (request.url().includes('/api/auth/get-session'))
+      askedForTheSession = true
+  })
+
+  await page.goto('/room')
+
+  await expect(page.getByRole('heading', { name: 'The office is for your computer' })).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  expect(askedForTheSession).toBe(false)
+  await page.getByRole('link', { name: 'Back to the home page' }).click()
+  await expect(page).toHaveURL('/')
   await context.close()
 })

@@ -154,8 +154,9 @@ endereçado, remova-o daqui (a issue/PR que o resolve passa a ser a fonte de ver
   fora: um script que regrave os clipes (a primeira versão, com Playwright e `ffmpeg`, foi
   escrita e depois removida do PR porque os vídeos não devem mudar tão cedo; está nos commits do
   PR [#243](https://github.com/kangeikailabsio/kangeikai/pull/243) se for preciso retomar), os
-  clipes de compartilhar tela e do jogo de sinuca (as duas vagas continuam com o espaço
-  reservado), imagem de rosto de verdade, recortes para celular e vídeos mais longos ou com som.
+  clipes de compartilhar tela e do jogo de sinuca (as duas vagas mostram uma imagem estática desde a
+  [#315](https://github.com/kangeikailabsio/kangeikai/issues/315): a tela compartilhada aberta em tela
+  cheia, com um slide de mentira no lugar da captura, e uma partida contra o bot), imagem de rosto de verdade, recortes para celular e vídeos mais longos ou com som.
   Ao regravar à mão, mantenha os arquivos pequenos (uns 1,5 MB cada), em MP4 e WebM, com um poster
   `<nome>-poster.jpg`, e confira o Lighthouse. Dois cuidados que a primeira gravação ensinou:
   dentro de uma zona privada todos ficam na mesma chamada qualquer que seja a distância, então os

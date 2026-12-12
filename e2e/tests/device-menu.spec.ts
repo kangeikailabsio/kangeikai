@@ -35,7 +35,7 @@ test('the menus are off while Busy', async ({ browser }) => {
   const { page, context } = await newPlayer(browser, 'MenuBusy')
   await enterTheOffice(page)
 
-  await page.getByRole('button', { name: 'Busy' }).click()
+  await page.getByRole('button', { name: 'Busy', exact: true }).click()
 
   await expect(page.getByRole('button', { name: 'Choose microphone' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Choose camera' })).toBeDisabled()

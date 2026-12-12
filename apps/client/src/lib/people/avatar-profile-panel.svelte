@@ -64,9 +64,26 @@
     }, ATTENTION_COOLDOWN_MS)
   }
 
+  let panel: HTMLDivElement | undefined = $state()
+
+  // Opened from a People row: move focus into the panel, so the keyboard continues there.
+  $effect(() => {
+    if (panel && avatarProfileState.opener)
+      panel.focus()
+  })
+
+  /** Closes the panel; if focus was inside it, hands focus back to the row that opened it. */
+  function closePanel(): void {
+    const opener = avatarProfileState.opener
+    const hadFocus = panel?.contains(document.activeElement) ?? false
+    avatarProfileState.close()
+    if (hadFocus && opener?.isConnected)
+      opener.focus()
+  }
+
   function handleKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
-      avatarProfileState.close()
+      closePanel()
     }
   }
 </script>
@@ -74,8 +91,8 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if person}
-  <div class='avatar-profile-panel' role='dialog' aria-label='Avatar profile'>
-    <button type='button' class='close' onclick={() => avatarProfileState.close()} aria-label='Close'>×</button>
+  <div class='avatar-profile-panel' role='dialog' aria-label='Avatar profile' tabindex='-1' bind:this={panel}>
+    <button type='button' class='close' onclick={closePanel} aria-label='Close'>×</button>
     <div class='header'>
       <AvatarPortrait spriteType={person.spriteType} name={person.name} />
       <div class='info'>

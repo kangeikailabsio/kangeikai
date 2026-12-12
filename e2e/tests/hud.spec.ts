@@ -28,14 +28,14 @@ test('Busy and People show that they are pressed, and the tab title says you are
   await enterTheOffice(page)
   await expect(page).toHaveTitle('Kangeikai')
 
-  await page.getByRole('button', { name: 'Busy' }).click()
+  await page.getByRole('button', { name: 'Busy', exact: true }).click()
   await page.getByRole('button', { name: 'People' }).click()
 
-  await expect(page.getByRole('button', { name: 'Busy' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Busy', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'People' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page).toHaveTitle('Busy — Kangeikai')
 
-  await page.getByRole('button', { name: 'Busy' }).click()
+  await page.getByRole('button', { name: 'Busy', exact: true }).click()
   await expect(page).toHaveTitle('Kangeikai')
   await context.close()
 })
@@ -43,7 +43,7 @@ test('Busy and People show that they are pressed, and the tab title says you are
 test('while busy, a toast stacks below the busy notice instead of covering it', async ({ browser }) => {
   const { page, context } = await newPlayer(browser, 'HudStack')
   await enterTheOffice(page)
-  await page.getByRole('button', { name: 'Busy' }).click()
+  await page.getByRole('button', { name: 'Busy', exact: true }).click()
   const busy = page.getByText('You\'re busy')
   await expect(busy).toBeVisible()
 
@@ -54,4 +54,44 @@ test('while busy, a toast stacks below the busy notice instead of covering it', 
   const [upper, lower] = [await box(busy), await box(toast)]
   expect(upper.bottom).toBeLessThanOrEqual(lower.top)
   await context.close()
+})
+
+test('a person in the People list opens their profile from the keyboard and Escape brings focus back to the row', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'Ana')
+  const bruno = await newPlayer(browser, 'Bruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  await ana.page.getByRole('button', { name: 'People' }).click()
+  await expect(ana.page.getByRole('complementary', { name: /People/ })).toBeVisible()
+
+  const row = ana.page.getByRole('button', { name: /^Bruno/ })
+  await row.focus()
+  await ana.page.keyboard.press('Enter')
+
+  const profile = ana.page.getByRole('dialog', { name: 'Avatar profile' })
+  await expect(profile).toBeVisible()
+  await expect(profile.getByText('Bruno')).toBeVisible()
+  await expect(profile).toBeFocused()
+
+  await ana.page.keyboard.press('Escape')
+
+  await expect(profile).toHaveCount(0)
+  await expect(row).toBeFocused()
+  await ana.context.close()
+  await bruno.context.close()
+})
+
+test('a busy person is named as busy in the People list', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'Ana')
+  const bruno = await newPlayer(browser, 'Bruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  await ana.page.getByRole('button', { name: 'People' }).click()
+  await expect(ana.page.getByRole('button', { name: 'Bruno Available' })).toBeVisible()
+
+  await bruno.page.getByRole('button', { name: 'Busy', exact: true }).click()
+
+  await expect(ana.page.getByRole('button', { name: 'Bruno Busy' })).toBeVisible()
+  await ana.context.close()
+  await bruno.context.close()
 })

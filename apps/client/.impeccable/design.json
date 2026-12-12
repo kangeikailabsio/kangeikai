@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T13:03:49+00:00",
+  "title": "Design System: Kangeikai",
+  "extensions": {
+    "colorMeta": {
+      "ink-0": {
+        "role": "neutral",
+        "displayName": "Ink 0",
+        "canonical": "#141925",
+        "tonalRamp": [
+          "#141925",
+          "#1b2130",
+          "#232b3d",
+          "#2e3850",
+          "#5a6580",
+          "#a3abbd",
+          "#d4d8e1",
+          "#eef0f4"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#eef0f4",
+        "tonalRamp": [
+          "#141925",
+          "#2e3850",
+          "#5a6580",
+          "#7d869a",
+          "#a3abbd",
+          "#c4c9d6",
+          "#dde0e8",
+          "#eef0f4"
+        ]
+      },
+      "ochre": {
+        "role": "primary",
+        "displayName": "Ochre",
+        "canonical": "#e3a83b",
+        "tonalRamp": [
+          "#4a3510",
+          "#7a5a1c",
+          "#a87a22",
+          "#c98f24",
+          "#e3a83b",
+          "#ecbf6a",
+          "#f3d59a",
+          "#faead0"
+        ]
+      },
+      "present-green": {
+        "role": "signal",
+        "displayName": "Present Green",
+        "canonical": "#5aa469",
+        "tonalRamp": [
+          "#15291a",
+          "#244a2e",
+          "#357148",
+          "#4a8f59",
+          "#5aa469",
+          "#82bb8d",
+          "#aed3b4",
+          "#d8ebdb"
+        ]
+      },
+      "busy-red": {
+        "role": "signal",
+        "displayName": "Busy Red",
+        "canonical": "#d24b3e",
+        "tonalRamp": [
+          "#2c0f0c",
+          "#4b2224",
+          "#7a2a22",
+          "#a83a30",
+          "#d24b3e",
+          "#e86a5e",
+          "#f2a29a",
+          "#f9d2ce"
+        ]
+      },
+      "route-violet": {
+        "role": "signal",
+        "displayName": "Route Violet",
+        "canonical": "#9b7be0",
+        "tonalRamp": [
+          "#1f1738",
+          "#3a2a6b",
+          "#5a43a1",
+          "#7a5fc7",
+          "#9b7be0",
+          "#b8a0ea",
+          "#d3c4f2",
+          "#ece5f9"
+        ]
+      },
+      "caution-yellow": {
+        "role": "signal",
+        "displayName": "Caution Yellow",
+        "canonical": "#d8c24a",
+        "tonalRamp": [
+          "#2e2808",
+          "#574c10",
+          "#85751a",
+          "#b09b28",
+          "#d8c24a",
+          "#e4d37a",
+          "#efe5a8",
+          "#f8f3d4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The landing headline only."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and page headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Counts, places and group labels, with tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-block",
+        "value": "4px 4px 0 rgb(0 0 0 / 45%)",
+        "purpose": "Anything floating over the map: the media bar, notices, dialogs."
+      },
+      {
+        "name": "shadow-button",
+        "value": "3px 3px 0 rgb(0 0 0 / 45%)",
+        "purpose": "Primary buttons; it drops away when pressed."
+      }
+    ],
+    "motion": [
+      {
+        "name": "spinner-turn",
+        "value": "0.8s linear infinite",
+        "purpose": "The only moving part; three times slower under reduced motion."
+      },
+      {
+        "name": "press",
+        "value": "translate(3px, 3px)",
+        "purpose": "A primary button moves one block down-right when pressed; none under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop-min",
+        "value": "900px"
+      },
+      {
+        "name": "entry-single-column",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action that matters on a screen.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Enter</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;border:0;border-radius:0;font:500 15px/1.5 Jost,system-ui,sans-serif;cursor:pointer}.ds-btn-primary{background:#e3a83b;color:#1b2130;box-shadow:3px 3px 0 rgb(0 0 0/45%)}.ds-btn-primary:hover{background:#c98f24}.ds-btn-primary:active{box-shadow:none;transform:translate(3px,3px)}.ds-btn-primary:focus-visible{outline:2px solid #eef0f4;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "A secondary action: Cancel, Shuffle, Try again.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;border:0;border-radius:0;font:500 15px/1.5 Jost,system-ui,sans-serif;cursor:pointer}.ds-btn-ghost{background:transparent;color:#eef0f4;box-shadow:inset 0 0 0 2px #2e3850}.ds-btn-ghost:hover{background:#2e3850}.ds-btn-ghost:focus-visible{outline:2px solid #eef0f4;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text fields and selects: square, on the darkest ink.",
+      "html": "<input class=\"ds-field\" value=\"Leo\" />",
+      "css": ".ds-field{padding:8px 12px;border:1px solid #2e3850;border-radius:0;background:#141925;color:#eef0f4;font:400 15px/1.5 Jost,system-ui,sans-serif}.ds-field:focus-visible{outline:2px solid #eef0f4;outline-offset:2px}"
+    },
+    {
+      "name": "Media Toggles",
+      "kind": "custom",
+      "refersTo": "toggle",
+      "description": "The media bar: at rest, off (red ground) and pressed (paper fill).",
+      "html": "<div class=\"ds-bar\"><button class=\"ds-toggle\">Microphone</button><button class=\"ds-toggle ds-off\">Camera</button><button class=\"ds-toggle ds-pressed\" aria-pressed=\"true\">Busy</button></div>",
+      "css": ".ds-bar{display:flex;gap:8px;padding:8px;background:#1b2130;box-shadow:4px 4px 0 rgb(0 0 0/45%)}.ds-toggle{padding:8px 16px;border:0;background:#2e3850;color:#eef0f4;font:500 15px/1.5 Jost,system-ui,sans-serif;cursor:pointer}.ds-toggle:hover{background:#232b3d}.ds-off{background:#4b2224}.ds-pressed{background:#eef0f4;color:#1b2130}.ds-toggle:focus-visible{outline:2px solid #eef0f4;outline-offset:2px}"
+    },
+    {
+      "name": "People Row",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "One person in the People list: a button with a square status dot, the name and the word Busy when they are.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-row\"><span class=\"ds-dot\"></span>You</button><button class=\"ds-row\"><span class=\"ds-dot ds-busy\"></span>Bruno<span class=\"ds-word\">Busy</span></button></div>",
+      "css": ".ds-rail{width:260px;background:#1b2130;padding:8px 0;color:#eef0f4;font:400 15px/1.5 Jost,system-ui,sans-serif}.ds-row{display:flex;align-items:center;gap:8px;width:100%;padding:8px 16px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.ds-row:hover{background:#232b3d}.ds-row:focus-visible{outline:2px solid #eef0f4;outline-offset:-2px}.ds-dot{width:8px;height:8px;background:#5aa469}.ds-busy{background:#d24b3e}.ds-word{margin-left:auto;color:#e86a5e;font-size:13px}"
+    },
+    {
+      "name": "Notice",
+      "kind": "card",
+      "refersTo": "raised",
+      "description": "A toast in the notification column: Ink 2 with the one-block shadow.",
+      "html": "<div class=\"ds-notice\">Hello sent</div>",
+      "css": ".ds-notice{display:inline-block;padding:12px 24px;background:#232b3d;color:#eef0f4;box-shadow:4px 4px 0 rgb(0 0 0/45%);font:400 15px/1.5 Jost,system-ui,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The picture chart of who's here",
+    "overview": "Kangeikai's chrome borrows from Otto Neurath's Isotype: information shown as rows of identical little figures, counted and grouped, in flat colour and a geometric sans. Presence is the product, so presence is drawn. Everything around the map is calm, dark ink that steps back from the bright map; detail carries the pixel echo. Colour does jobs, never decoration.",
+    "keyCharacteristics": [
+      "Deep ink chrome, one tonal ramp, flat colour, no gradients or textures.",
+      "Pixel echo in the details only: square corners, one-block hard shadows, pixel icons.",
+      "One typeface family (Jost) for everything; few sizes, ranked by weight and ink.",
+      "WCAG 2.2 AA for every text and control; state never by colour alone."
+    ],
+    "rules": [
+      {
+        "name": "The Ochre Means Press Rule",
+        "body": "Ochre appears only on things you can press. Never on headings, borders, decoration or status.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Meaning Rule",
+        "body": "Each signal colour carries one meaning across every surface. Red is never decoration; violet is never anything but the route.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ramp Rule",
+        "body": "Surfaces use only Ink 0 to Ink 3, with the scrim and the busy overlay as the only see-through exceptions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Layer Rule",
+        "body": "Layer is the only rank: map, then docked panels, then floating notices, then dialogs. Escape closes the top layer only.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put every size and gap on the 4px unit.",
+      "Do keep ochre for pressable things.",
+      "Do honour prefers-reduced-motion: nothing shakes, spinners slow down.",
+      "Do use --media-bar-space for the room the media bar takes."
+    ],
+    "donts": [
+      "Don't use pixel or bitmap fonts, neon, scanlines, game frames or glow.",
+      "Don't use gradients, blur, glass, textures or rounded corners.",
+      "Don't introduce new greys or navies outside the ink ramp.",
+      "Don't reuse LimeZu art in the chrome; the interface draws its own pixels."
+    ]
+  }
+}

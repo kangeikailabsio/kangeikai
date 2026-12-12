@@ -226,6 +226,7 @@
     rosterState.reset()
     rosterState.setLocalName(profile.displayName)
     rosterState.setLocalSpriteType(profile.avatarType)
+    rosterState.setLocalCharacterSelection(profile.character?.selection)
     avatarProfileState.close()
     followState.stop()
     helloToastState.dismiss()

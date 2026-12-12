@@ -1,4 +1,4 @@
-import type { AvatarPresence, AvatarSpriteType } from '@kangeikai/shared'
+import type { AvatarPresence, AvatarSpriteType, CharacterSelection } from '@kangeikai/shared'
 
 export interface RosterPerson {
   sessionId: string
@@ -7,6 +7,8 @@ export interface RosterPerson {
   isLocal: boolean
   /** Drives the avatar icon in the profile panel opened by clicking this person (issue #127). */
   spriteType: AvatarSpriteType
+  /** The customised character, when the person made one: the portrait draws it instead of the default sprite. */
+  characterSelection?: CharacterSelection
 }
 
 /**

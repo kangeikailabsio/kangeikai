@@ -134,7 +134,7 @@ pixel-art world without becoming a game interface.
 
 Everything around the map is calm, dark ink that steps back from the bright map. Detail carries
 the pixel echo: square corners, hard one-block shadows, pixel icons, sizes on a 4px unit (stepped
-corners and the figures are planned). Running text is a regular sans at reading sizes. Colour does jobs, never decoration: ochre means "you can press
+corners are planned). Running text is a regular sans at reading sizes. Colour does jobs, never decoration: ochre means "you can press
 this", green, red and grey mean presence, violet means "where you're going".
 
 Confirmed rejections (from PRODUCT.md): corporate SaaS coldness, arcade or retro-gamer styling,
@@ -145,8 +145,8 @@ attention.
 - Deep ink chrome, one tonal ramp, flat colour, no gradients or textures.
 - Pixel echo in the details only: square corners, one-block hard shadows, pixel icons.
 - One typeface family (Jost) for everything; few sizes, ranked by weight and ink.
-- Presence drawn as an isotype row: one figure per person, grouped by place (*Planned*; today a
-  square status dot and the word "Busy").
+- Presence drawn as figures: one per person in the People list, with the person's place under their
+  name. Grouped by place in an isotype block is *Planned*; today the list is one row per person.
 - WCAG 2.2 AA for every text and control; state never by colour alone.
 
 ## Colors
@@ -317,10 +317,11 @@ Keeps its felt-and-brass world inside the table, with its own palette, radii and
 known exception to this system, not a model for it). It follows the system only in the room it
 leaves for the media bar (`--media-bar-space`).
 
-### Avatar nameplates
-The name above each avatar on the map is Phaser canvas text (white Arial, 11px, on a dark plate in
-`lib/game/entities/avatar-name-label.ts`). It is outside this system for now: a canvas does not
-read the CSS tokens. Moving it to Jost and the ink ramp is *Planned*.
+### Nameplates on the map
+The name above each avatar (`lib/game/entities/avatar-name-label.ts`) and the name of a zone that is
+spotlit by hover (`lib/game/map/zone-spotlight.ts`; not written for the zone the avatar is in) are
+Phaser canvas text: white Arial, 11px, on a dark plate. They are outside this system for now, since
+a canvas does not read the CSS tokens. Moving them to Jost and the ink ramp is *Planned*.
 
 ### Planned
 - **Idle figure:** Idle Grey, outline only. There is no idle state yet, so only the figure's

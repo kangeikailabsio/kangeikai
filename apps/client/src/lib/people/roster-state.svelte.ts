@@ -1,7 +1,7 @@
 import type { RoomConnection } from '$lib/network/room-connection'
 import type { RosterPerson } from '$lib/people/roster'
 import type { AvatarPresence, AvatarSpriteType, CharacterSelection } from '@kangeikai/shared'
-import { sortRoster } from '$lib/people/roster'
+import { samePerson, sortRoster } from '$lib/people/roster'
 
 const LOCAL_SESSION_ID = 'local'
 
@@ -49,11 +49,13 @@ function createRosterState() {
         ]
       })
       const offChange = roomConnection.onRemoteAvatarChange((sessionId, avatar) => {
-        remote = remote.map(person =>
-          person.sessionId === sessionId
-            ? { ...person, name: avatar.displayName, presence: avatar.presence, spriteType: avatar.spriteType, characterSelection: avatar.characterSelection }
-            : person,
-        )
+        const index = remote.findIndex(person => person.sessionId === sessionId)
+        if (index === -1)
+          return
+        const next = { ...remote[index], name: avatar.displayName, presence: avatar.presence, spriteType: avatar.spriteType, characterSelection: avatar.characterSelection }
+        // Every step reports here; only a change to what the list shows is worth redrawing it.
+        if (!samePerson(remote[index], next))
+          remote = remote.with(index, next)
       })
       const offRemove = roomConnection.onRemoteAvatarRemove((sessionId) => {
         remote = remote.filter(person => person.sessionId !== sessionId)

@@ -12,6 +12,19 @@ export interface RosterPerson {
 }
 
 /**
+ * Whether two entries show the same thing. Remote avatars report every step they take, and most
+ * reports change nothing the list shows, so the roster ignores those instead of redrawing.
+ */
+export function samePerson(a: RosterPerson, b: RosterPerson): boolean {
+  return a.sessionId === b.sessionId
+    && a.name === b.name
+    && a.presence === b.presence
+    && a.isLocal === b.isLocal
+    && a.spriteType === b.spriteType
+    && JSON.stringify(a.characterSelection) === JSON.stringify(b.characterSelection)
+}
+
+/**
  * Local first (there's only ever one), then everyone else grouped by presence — available
  * before busy — alphabetical within each group.
  */

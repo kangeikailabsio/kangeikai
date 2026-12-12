@@ -1,7 +1,8 @@
 <script lang='ts'>
-  import type { AvatarSpriteType } from '@kangeikai/shared'
+  import type { AvatarSpriteType, CharacterSelection } from '@kangeikai/shared'
   import avatarManIdleUrl from '$lib/assets/sprites/avatar-man-idle.png?url'
   import avatarWomanIdleUrl from '$lib/assets/sprites/avatar-woman-idle.png?url'
+  import { portraitSheetUrl } from '$lib/character/portrait-sheet'
 
   /** Frame size mirrors office-scene.ts's AVATAR_FRAME_SIZE. */
   const FRAME_WIDTH = 32
@@ -11,13 +12,15 @@
     /** Absent only against a server too old to send it — then the initial stands in. */
     spriteType?: AvatarSpriteType
     name: string
+    /** The person's own character, when they made one: drawn instead of the default `spriteType` sprite (which shows meanwhile, and if the pieces fail to load). */
+    characterSelection?: CharacterSelection
     /** How much of the 64px frame to show, in CSS px: the whole body by default, a bust when smaller. */
     height?: number
     /** Where the shown part starts in the frame, in CSS px from its top. */
     offsetY?: number
   }
 
-  const { spriteType, name, height = FRAME_HEIGHT, offsetY = 0 }: Props = $props()
+  const { spriteType, name, characterSelection, height = FRAME_HEIGHT, offsetY = 0 }: Props = $props()
 
   const AVATAR_IDLE_URL: Record<AvatarSpriteType, string> = {
     man: avatarManIdleUrl,
@@ -27,13 +30,32 @@
   /** First frame of the "down" (idle, facing the camera) range — avatar.ts's AVATAR_FRAME_RANGES.down.start — a standing-still portrait, not a walk-cycle frame. */
   const ICON_FRAME_INDEX = 18
 
+  let customSheetUrl = $state<string | undefined>()
+
+  $effect(() => {
+    const selection = characterSelection
+    customSheetUrl = undefined
+    if (!selection)
+      return
+    let stale = false
+    portraitSheetUrl(selection).then((url) => {
+      if (!stale)
+        customSheetUrl = url
+    }, () => {})
+    return () => {
+      stale = true
+    }
+  })
+
+  /** The composed sheet has the same 24-frame layout as the default sprites, so the same frame works on both. */
+  const sheetUrl = $derived(customSheetUrl ?? (spriteType ? AVATAR_IDLE_URL[spriteType] : undefined))
   const initial = $derived(name.trim().charAt(0).toUpperCase() || '?')
 </script>
 
-{#if spriteType}
+{#if sheetUrl}
   <div
     class='icon'
-    style:background-image='url({AVATAR_IDLE_URL[spriteType]})'
+    style:background-image='url({sheetUrl})'
     style:height='{height}px'
     style:background-position='-{ICON_FRAME_INDEX * FRAME_WIDTH}px -{offsetY}px'
   ></div>

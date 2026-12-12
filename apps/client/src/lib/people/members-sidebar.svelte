@@ -32,7 +32,7 @@
           >
             <!-- Decorative: the row's name is the person's name, and the initial must not join it. -->
             <span class='member-portrait' aria-hidden='true'>
-              <AvatarPortrait spriteType={person.spriteType} name={person.name} height={PORTRAIT_HEIGHT} offsetY={PORTRAIT_OFFSET_Y} />
+              <AvatarPortrait spriteType={person.spriteType} characterSelection={person.characterSelection} name={person.name} height={PORTRAIT_HEIGHT} offsetY={PORTRAIT_OFFSET_Y} />
             </span>
             <span class='member-name'>{person.isLocal ? 'You' : person.name}</span>
             <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />

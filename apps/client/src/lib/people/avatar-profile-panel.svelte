@@ -94,7 +94,7 @@
   <div class='avatar-profile-panel' role='dialog' aria-label='Avatar profile' tabindex='-1' bind:this={panel}>
     <button type='button' class='close' onclick={closePanel} aria-label='Close'>×</button>
     <div class='header'>
-      <AvatarPortrait spriteType={person.spriteType} name={person.name} />
+      <AvatarPortrait spriteType={person.spriteType} characterSelection={person.characterSelection} name={person.name} />
       <div class='info'>
         <span class='name'>{person.name}</span>
         <span class='presence'>

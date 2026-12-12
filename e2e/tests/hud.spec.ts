@@ -128,3 +128,18 @@ test('each row of the People list shows a portrait and keeps its accessible name
   await expect(page.getByRole('button', { name: 'You Available', exact: true })).toBeVisible()
   await context.close()
 })
+
+test('the portrait in the People list and in the profile is the character the person made, not the default sprite', async ({ browser }) => {
+  const { page, context } = await newPlayer(browser, 'HudOwnCharacter')
+  await enterTheOffice(page)
+  await page.getByRole('button', { name: 'People' }).click()
+  const row = page.locator('.member-row', { hasText: 'You' })
+
+  // A composed character is an inline image (a data URL); the default sprite is a file.
+  await expect(row.locator('.icon')).toHaveCSS('background-image', /^url\("data:image\/png/)
+
+  await row.click()
+
+  await expect(page.getByRole('dialog', { name: 'Avatar profile' }).locator('.icon')).toHaveCSS('background-image', /^url\("data:image\/png/)
+  await context.close()
+})

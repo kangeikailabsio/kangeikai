@@ -37,7 +37,7 @@ function failFetch(times: number) {
 }
 
 const zones: PrivateZone[] = [
-  { id: 1, name: 'desk-01', label: 'Desk 1', x: 0, y: 0, width: 100, height: 100 },
+  { id: 1, name: 'desk-01', label: 'Desk 1', group: 'Desk 1', x: 0, y: 0, width: 100, height: 100 },
 ]
 
 const options: ProximityAudioControllerOptions = { identity: 'me', name: 'Me', proof: 'proof' }
@@ -373,7 +373,7 @@ describe('privateRoomController leaving into another zone', () => {
   })
 
   it('reports the end of the first room exactly once when switching straight into a different private zone', async () => {
-    const twoZones: PrivateZone[] = [...zones, { id: 2, name: 'desk-02', label: 'Desk 2', x: 300, y: 0, width: 100, height: 100 }]
+    const twoZones: PrivateZone[] = [...zones, { id: 2, name: 'desk-02', label: 'Desk 2', group: 'Desk 2', x: 300, y: 0, width: 100, height: 100 }]
     const controller = new PrivateRoomController('http://fake/livekit-token')
     controller.setZones(twoZones)
     const h = { onConnect: vi.fn(), onDisconnect: vi.fn(), onError: vi.fn() }

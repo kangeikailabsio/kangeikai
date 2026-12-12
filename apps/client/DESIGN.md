@@ -119,8 +119,9 @@ components:
 > world chosen in #307 (concept roll `seed:8d17f6a36c9ac6b8`, the assigned direction "Isotype").
 > The tokens and primitives are shipped in `src/app.css` and used by every surface (#309), the room
 > HUD has its regions and toggle states (#310), and the People list and the dialogs are keyboard
-> reachable (#311, #312). What is **not built yet** is marked *Planned*: stepped corners and the
-> isotype block. Everything else here describes the code.
+> reachable (#311, #312). The isotype block and the stepped corners are built (#345). What is
+> **not built yet** is marked *Planned*: the idle figure and the nameplates on the design system.
+> Everything else here describes the code.
 
 ## Overview
 
@@ -133,8 +134,8 @@ coloured and shaped by their state. The figures are pixel-drawn so the chrome ec
 pixel-art world without becoming a game interface.
 
 Everything around the map is calm, dark ink that steps back from the bright map. Detail carries
-the pixel echo: square corners, hard one-block shadows, pixel icons, sizes on a 4px unit (stepped
-corners are planned). Running text is a regular sans at reading sizes. Colour does jobs, never decoration: ochre means "you can press
+the pixel echo: square corners, hard one-block shadows, pixel icons, sizes on a 4px unit, stepped
+corners on the isotype block. Running text is a regular sans at reading sizes. Colour does jobs, never decoration: ochre means "you can press
 this", green, red and grey mean presence, violet means "where you're going".
 
 Confirmed rejections (from PRODUCT.md): corporate SaaS coldness, arcade or retro-gamer styling,
@@ -145,8 +146,8 @@ attention.
 - Deep ink chrome, one tonal ramp, flat colour, no gradients or textures.
 - Pixel echo in the details only: square corners, one-block hard shadows, pixel icons.
 - One typeface family (Jost) for everything; few sizes, ranked by weight and ink.
-- Presence drawn as figures: one per person in the People list, with the person's place under their
-  name. Grouped by place in an isotype block is *Planned*; today the list is one row per person.
+- Presence drawn as figures: one per person, in a picture chart grouped by place at the top of the
+  People rail and again in each row, with the person's place under their name.
 - WCAG 2.2 AA for every text and control; state never by colour alone.
 
 ## Colors
@@ -215,8 +216,9 @@ use tabular figures and right-align in lists.
 - **HUD regions, not offsets.** The room page owns the regions and no component positions itself:
   the video strip at the top centre; one **notification column** below it (connection, busy,
   hello, toast), which follows the strip's measured height; the top-left corner for the follow
-  indicator and the diagnostics (FPS, connection quality); the People rail docked right (260px
-  today; 336px is *Planned* with the isotype block); the media bar centred at the bottom.
+  indicator and the diagnostics (FPS, connection quality); the People rail docked right (260px:
+  the isotype block puts the place name above its figures, not beside them, so it needs no more);
+  the media bar centred at the bottom.
   The regions let clicks through to the map. Overlays never share a position.
 - **The media bar's room.** The bar is as wide as its buttons need and sits 16px above the bottom
   edge, about 55px tall. `--media-bar-space` (5rem) is the one place that says how much room it
@@ -244,9 +246,9 @@ then dialogs. Escape closes the top layer only.
 
 - **No radius.** Every corner is square: panels, dialogs, buttons, fields, switches, status dots
   and signal bars are pixel blocks.
-- **Stepped corners** (a 4px notch cut from each corner) are *Planned*, for the isotype block only
-  (#311 did not build them). They are not for floating surfaces: a `clip-path` would also cut off
-  the one-block shadow, which carries the pixel echo there.
+- **Stepped corners** (a 4px notch cut from each corner, the `.stepped` class in `app.css`) are for
+  the isotype block only. They are not for floating surfaces: a `clip-path` would also cut off the
+  one-block shadow, which carries the pixel echo there. The block has no shadow.
 - **Pixel icons** are drawn on a 12×12 grid as SVG `rect`s (`lib/ui/pixel-icon.svelte`), in the
   current text colour, rendered with `shape-rendering: crispEdges` and hidden from assistive
   technology: the button carries the name. A device that is off adds a slash across the icon.
@@ -277,8 +279,22 @@ People open): Paper fill with Ink 1 text. Microphone and camera expose `aria-pre
 Busy and People. Microphone, camera and speaker are split buttons: the main part toggles, the
 chevron opens a device menu on Ink 1.
 
+### Isotype block
+A picture chart at the top of the People rail: one line per place that has someone, on Ink 2 with
+stepped corners and no shadow, 12px in from the rail's edges with 12px of padding. Each room is its
+own line and all the desks share one ("Desks"), in a fixed order (the rooms, then Desks, then Open
+floor); an empty place has no line. A line is the place name (Label, 500, Paper) with the count at
+the right (Muted, tabular), above a grid of 11 columns of presence figures (14×24px, 4px gap): one
+per person, busy ones drawn as busy, yourself included and unmarked. A line shows at most three rows
+(33 slots); past that the last two slots become "+N" and the figures stand for a proportion, while
+the count and the spoken text stay exact. Figures appear, vanish and change line at once, never
+animated. It is not interactive and reads as a list ("Kitchen, 3 people"), its figures hidden from
+assistive technology; the rows below open the profiles. A zone's group comes from its Tiled `group`
+property, the way its name comes from `label`.
+
 ### People list
-An `<aside>` named by an `<h2>` ("People (3)"), on Ink 1. One row per person, and each row is a
+An `<aside>` named by an `<h2>` ("People (3)"), on Ink 1. The title stays; the isotype block and the
+rows below it scroll together, so a tall block never pushes the list off screen. One row per person, and each row is a
 button that opens that person's profile (the same panel a click on the map opens): a 32×36px portrait
 (head and collar of the avatar, the person's initial when the sprite is unknown; hidden from
 assistive technology), the name ("You" for yourself, ellipsised when long) with the person's place
@@ -326,9 +342,6 @@ a canvas does not read the CSS tokens. Moving them to Jost and the ink ramp is *
 ### Planned
 - **Idle figure:** Idle Grey, outline only. There is no idle state yet, so only the figure's
   available and busy forms exist.
-- **Isotype block (signature):** at the top of the People rail, one line per place ("Meeting
-  table", "Open floor", "Desks") with its figures in a row, on Ink 2 with stepped corners. A person
-  joining or moving adds or moves one figure in place.
 
 ## Do's and Don'ts
 

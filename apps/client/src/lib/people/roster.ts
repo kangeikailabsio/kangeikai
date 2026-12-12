@@ -1,4 +1,6 @@
+import type { Place } from '$lib/people/place'
 import type { AvatarPresence, AvatarSpriteType, CharacterSelection } from '@kangeikai/shared'
+import { samePlace } from '$lib/people/place'
 
 export interface RosterPerson {
   sessionId: string
@@ -10,7 +12,7 @@ export interface RosterPerson {
   /** The customised character, when the person made one: the portrait draws it instead of the default sprite. */
   characterSelection?: CharacterSelection
   /** Where the person is (see `placeOf`); absent while their position is not known. */
-  place?: string
+  place?: Place
 }
 
 /**
@@ -23,7 +25,7 @@ export function samePerson(a: RosterPerson, b: RosterPerson): boolean {
     && a.presence === b.presence
     && a.isLocal === b.isLocal
     && a.spriteType === b.spriteType
-    && a.place === b.place
+    && samePlace(a.place, b.place)
     && JSON.stringify(a.characterSelection) === JSON.stringify(b.characterSelection)
 }
 

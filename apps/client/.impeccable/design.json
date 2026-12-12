@@ -211,6 +211,14 @@
       "description": "A toast in the notification column: Ink 2 with the one-block shadow.",
       "html": "<div class=\"ds-notice\">Hello sent</div>",
       "css": ".ds-notice{display:inline-block;padding:12px 24px;background:#232b3d;color:#eef0f4;box-shadow:4px 4px 0 rgb(0 0 0/45%);font:400 15px/1.5 Jost,system-ui,sans-serif}"
+    },
+    {
+      "name": "Isotype Block",
+      "kind": "custom",
+      "refersTo": "raised",
+      "description": "Who is where as a picture chart: a line per place with its count and a figure per person, on Ink 2 with stepped corners.",
+      "html": "<div class=\"ds-rail\"><ul class=\"ds-block\"><li><span class=\"ds-head\"><span>Kitchen</span><span class=\"ds-count\">3</span></span><span class=\"ds-figs\"><i></i><i></i><i class=\"ds-b\"></i></span></li><li><span class=\"ds-head\"><span>Open floor</span><span class=\"ds-count\">2</span></span><span class=\"ds-figs\"><i></i><i></i></span></li></ul></div>",
+      "css": ".ds-rail{width:260px;background:#1b2130;padding:12px;color:#eef0f4;font:400 15px/1.5 Jost,system-ui,sans-serif}.ds-block{display:flex;flex-direction:column;gap:12px;margin:0;padding:12px;list-style:none;background:#232b3d;clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}.ds-head{display:flex;justify-content:space-between;margin-bottom:4px;font-size:13px;font-weight:500}.ds-count{color:#a3abbd}.ds-figs{display:flex;gap:4px}.ds-figs i{width:14px;height:24px;background:#5aa469}.ds-figs i.ds-b{background:#d24b3e}"
     }
   ],
   "narrative": {

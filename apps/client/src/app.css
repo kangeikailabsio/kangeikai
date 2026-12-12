@@ -171,3 +171,16 @@ body {
     transform: none;
   }
 }
+
+/*
+ * Stepped corners: a 4px notch cut from each corner, the pixel echo of the map. Only for a surface
+ * that sits inside another and has no shadow (the isotype block): the clip would cut a shadow off.
+ */
+.stepped {
+  clip-path: polygon(
+    0 4px, 4px 4px, 4px 0,
+    calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+  );
+}

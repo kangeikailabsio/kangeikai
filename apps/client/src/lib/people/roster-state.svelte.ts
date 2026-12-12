@@ -1,6 +1,8 @@
 import type { RoomConnection } from '$lib/network/room-connection'
+import type { Place } from '$lib/people/place'
 import type { RosterPerson } from '$lib/people/roster'
 import type { AvatarPresence, AvatarSpriteType, CharacterSelection, PrivateZone } from '@kangeikai/shared'
+import { groupOrder } from '$lib/people/isotype'
 import { placeOf } from '$lib/people/place'
 import { samePerson, sortRoster } from '$lib/people/roster'
 
@@ -16,11 +18,12 @@ function createRosterState() {
   let localPresence = $state<AvatarPresence>('available')
   let localSpriteType = $state<AvatarSpriteType>('man')
   let localCharacterSelection = $state<CharacterSelection | undefined>()
-  let localPlace = $state<string | undefined>()
+  let localPlace = $state<Place | undefined>()
   let hasLocal = $state(false)
   let remote = $state<RosterPerson[]>([])
   // Not reactive: the places are what the list shows, and they only change when they change.
   let zones: readonly PrivateZone[] = []
+  let lineOrder = $state<string[]>(groupOrder([]))
   const positions = new Map<string, { x: number, y: number }>()
 
   return {
@@ -45,13 +48,18 @@ function createRosterState() {
     setLocalCharacterSelection(selection: CharacterSelection | undefined): void {
       localCharacterSelection = selection
     },
+    /** The order of the isotype block's lines, from the map's zones. */
+    get lineOrder(): readonly string[] {
+      return lineOrder
+    },
     /** The local person's place, from the scene each time it changes. */
-    setLocalPlace(place: string | undefined): void {
+    setLocalPlace(place: Place | undefined): void {
       localPlace = place
     },
     /** The map's zones, to name where each remote person is; names the ones already here. */
     setZones(next: readonly PrivateZone[]): void {
       zones = next
+      lineOrder = groupOrder(next)
       remote = remote.map(person => ({ ...person, place: placeOf(zones, positions.get(person.sessionId)) }))
     },
     /** Wires up to a freshly-joined room; call the returned function on leave/join-failure. */

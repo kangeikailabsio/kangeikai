@@ -23,7 +23,7 @@ function fakeRoom() {
 
 const options = { identity: 'me', name: 'Me', proof: 'proof' }
 const position = { x: 50, y: 50, presence: 'available' as const }
-const zones = [{ id: 1, name: 'desk-01', label: 'Desk 1', x: 0, y: 0, width: 100, height: 100 }]
+const zones = [{ id: 1, name: 'desk-01', label: 'Desk 1', group: 'Desk 1', x: 0, y: 0, width: 100, height: 100 }]
 
 describe('room factories (issue #263)', () => {
   it('the office controller uses the room its factory builds, once, and keeps it across connects', async () => {

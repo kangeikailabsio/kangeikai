@@ -1,8 +1,8 @@
 import { HOVER_DELAY_MS, HoverDelay, spotlightTarget, zoneNameShown } from '$lib/game/map/zone-hover'
 import { describe, expect, it } from 'vitest'
 
-const kitchen = { id: 44, name: 'kitchen', label: 'Kitchen', x: 0, y: 0, width: 100, height: 100 }
-const desk = { id: 2, name: 'desk-01', label: 'Desk 1', x: 200, y: 0, width: 50, height: 50 }
+const kitchen = { id: 44, name: 'kitchen', label: 'Kitchen', group: 'Kitchen', x: 0, y: 0, width: 100, height: 100 }
+const desk = { id: 2, name: 'desk-01', label: 'Desk 1', group: 'Desks', x: 200, y: 0, width: 50, height: 50 }
 
 describe('spotlightTarget', () => {
   it('is the zone under the mouse, over the zone the avatar is in', () => {

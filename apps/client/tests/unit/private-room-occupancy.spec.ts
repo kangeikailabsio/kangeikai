@@ -4,8 +4,8 @@ import { resolvePrivateZoneOccupancy } from '$lib/av/private-room-occupancy'
 import { describe, expect, it } from 'vitest'
 
 const zones: PrivateZone[] = [
-  { id: 1, name: 'desk-01', label: 'Desk 1', x: 0, y: 0, width: 100, height: 100 },
-  { id: 2, name: 'meeting-room', label: 'Meeting room', x: 200, y: 0, width: 100, height: 100 },
+  { id: 1, name: 'desk-01', label: 'Desk 1', group: 'Desk 1', x: 0, y: 0, width: 100, height: 100 },
+  { id: 2, name: 'meeting-room', label: 'Meeting room', group: 'Meeting room', x: 200, y: 0, width: 100, height: 100 },
 ]
 
 function pos(x: number, y: number, presence: AvatarPosition['presence'] = 'available'): AvatarPosition {

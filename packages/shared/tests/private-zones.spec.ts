@@ -8,7 +8,7 @@ describe('resolvePrivateZones', () => {
     const objects: TiledSpaceObject[] = [
       { id: 12, name: 'desk-01', x: 0, y: 0, width: 100, height: 100, properties: [{ name: 'private', value: true }] },
     ]
-    expect(resolvePrivateZones(objects)).toEqual([{ id: 12, name: 'desk-01', label: 'Desk 1', x: 0, y: 0, width: 100, height: 100 }])
+    expect(resolvePrivateZones(objects)).toEqual([{ id: 12, name: 'desk-01', label: 'Desk 1', group: 'Desk 1', x: 0, y: 0, width: 100, height: 100 }])
   })
 
   it('drops objects without the private property', () => {
@@ -41,6 +41,25 @@ describe('resolvePrivateZones', () => {
     expect(resolvePrivateZones([named([{ name: 'private', value: true }])])[0].label).toBe('Living room')
     expect(resolvePrivateZones([named([{ name: 'private', value: true }, { name: 'label', value: '  ' }])])[0].label).toBe('Living room')
     expect(resolvePrivateZones([named([{ name: 'private', value: true }, { name: 'label', value: 7 }])])[0].label).toBe('Living room')
+  })
+})
+
+describe('zone group (issue #345)', () => {
+  const zone = (properties: TiledSpaceObject['properties']): TiledSpaceObject => ({ id: 1, name: 'desk-01', x: 0, y: 0, width: 10, height: 10, properties })
+
+  it('takes the group from the group property: desks count together in a summary', () => {
+    const [resolved] = resolvePrivateZones([zone([{ name: 'private', value: true }, { name: 'label', value: 'Desk 1' }, { name: 'group', value: 'Desks' }])])
+
+    expect(resolved.label).toBe('Desk 1')
+    expect(resolved.group).toBe('Desks')
+  })
+
+  it('falls back to the label when there is no group, or it is blank or not text', () => {
+    const labelled = { name: 'label', value: 'Kitchen' }
+
+    expect(resolvePrivateZones([zone([{ name: 'private', value: true }, labelled])])[0].group).toBe('Kitchen')
+    expect(resolvePrivateZones([zone([{ name: 'private', value: true }, labelled, { name: 'group', value: '  ' }])])[0].group).toBe('Kitchen')
+    expect(resolvePrivateZones([zone([{ name: 'private', value: true }, labelled, { name: 'group', value: 3 }])])[0].group).toBe('Kitchen')
   })
 })
 
@@ -123,6 +142,15 @@ describe('the real map', () => {
     const unlabelled = objects.filter(object => !object.properties?.some(property => property.name === 'label' && typeof property.value === 'string' && property.value.trim() !== ''))
 
     expect(unlabelled.map(object => `${object.name} (#${object.id})`)).toEqual([])
+  })
+
+  it('puts every private zone in a group written in the map: the desks together, each room on its own (issue #345)', () => {
+    const objects = (map.layers.find(layer => layer.name === 'spaces')?.objects ?? []).filter(object => object.properties?.some(property => property.name === 'private' && property.value === true))
+    const ungrouped = objects.filter(object => !object.properties?.some(property => property.name === 'group' && typeof property.value === 'string' && property.value.trim() !== ''))
+
+    expect(ungrouped.map(object => `${object.name} (#${object.id})`)).toEqual([])
+    expect(new Set(zones.filter(zone => zone.name.startsWith('desk-')).map(zone => zone.group))).toEqual(new Set(['Desks']))
+    expect(zones.filter(zone => !zone.name.startsWith('desk-')).every(zone => zone.group === zone.label)).toBe(true)
   })
 
   it('gives no two private zones the same label: the name on the map must tell them apart', () => {

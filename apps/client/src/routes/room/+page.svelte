@@ -7,6 +7,7 @@
   import type { ScreenShareQualityTier } from '$lib/av/screen-share-quality'
   import type { Profile } from '$lib/entry/profile-schema'
   import type { ConnectionState, InteractionReceivedPayload, RoomConnection } from '$lib/network/room-connection'
+  import type { Place } from '$lib/people/place'
   import type { AvatarPresence, PrivateZone } from '@kangeikai/shared'
   import { goto } from '$app/navigation'
   import { AccountApiError, createAccountApi, describeAccountError } from '$lib/account/account-api'
@@ -272,7 +273,7 @@
     })
 
     game.events.on(ZONES_READY_EVENT, (zones: PrivateZone[]) => rosterState.setZones(zones))
-    game.events.on(LOCAL_PLACE_EVENT, (place: string | undefined) => rosterState.setLocalPlace(place))
+    game.events.on(LOCAL_PLACE_EVENT, (place: Place | undefined) => rosterState.setLocalPlace(place))
 
     game.events.on(ROOM_JOINED_EVENT, () => {
       connecting = false

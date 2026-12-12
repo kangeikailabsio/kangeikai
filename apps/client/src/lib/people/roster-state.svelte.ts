@@ -1,4 +1,5 @@
 import type { RoomConnection } from '$lib/network/room-connection'
+import type { Place } from '$lib/people/place'
 import type { RosterPerson } from '$lib/people/roster'
 import type { AvatarPresence, AvatarSpriteType, CharacterSelection, PrivateZone } from '@kangeikai/shared'
 import { placeOf } from '$lib/people/place'
@@ -16,7 +17,7 @@ function createRosterState() {
   let localPresence = $state<AvatarPresence>('available')
   let localSpriteType = $state<AvatarSpriteType>('man')
   let localCharacterSelection = $state<CharacterSelection | undefined>()
-  let localPlace = $state<string | undefined>()
+  let localPlace = $state<Place | undefined>()
   let hasLocal = $state(false)
   let remote = $state<RosterPerson[]>([])
   // Not reactive: the places are what the list shows, and they only change when they change.
@@ -46,7 +47,7 @@ function createRosterState() {
       localCharacterSelection = selection
     },
     /** The local person's place, from the scene each time it changes. */
-    setLocalPlace(place: string | undefined): void {
+    setLocalPlace(place: Place | undefined): void {
       localPlace = place
     },
     /** The map's zones, to name where each remote person is; names the ones already here. */

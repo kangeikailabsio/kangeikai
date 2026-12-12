@@ -23,7 +23,7 @@
   /** What a screen reader says for the row: the name, the state, then the place. */
   function rowLabel(person: RosterPerson): string {
     const state = person.presence === 'busy' ? 'Busy' : 'Available'
-    return `${displayName(person)} ${state}${person.place ? `, ${person.place}` : ''}`
+    return `${displayName(person)} ${state}${person.place ? `, ${person.place.label}` : ''}`
   }
 </script>
 
@@ -47,7 +47,7 @@
             <span class='member-text'>
               <span class='member-name'>{displayName(person)}</span>
               {#if person.place}
-                <span class='member-place'>{person.place}</span>
+                <span class='member-place'>{person.place.label}</span>
               {/if}
             </span>
             <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />

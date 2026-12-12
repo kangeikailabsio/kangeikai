@@ -4,6 +4,7 @@ import type { AvatarPosition } from '$lib/av/proximity-audio-controller'
 import type { HoverTarget } from '$lib/game/entities/avatar-hover'
 import type { PathfindingGrid } from '$lib/game/map/pathfinding'
 import type { InteractionReceivedPayload } from '$lib/network/room-connection'
+import type { Place } from '$lib/people/place'
 import type { AvatarDirection, AvatarMotionState, AvatarPresence, AvatarSpriteType, AvatarState, CharacterSelection, CollisionRect, GameTable, PrivateZone, TiledSpaceObject } from '@kangeikai/shared'
 import avatarManIdleUrl from '$lib/assets/sprites/avatar-man-idle.png?url'
 import avatarManWalkUrl from '$lib/assets/sprites/avatar-man-walk.png?url'
@@ -41,7 +42,7 @@ import { ZoneSpotlight } from '$lib/game/map/zone-spotlight'
 import { RoomConnection } from '$lib/network/room-connection'
 import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
 import { followState } from '$lib/people/follow-state.svelte'
-import { placeOf } from '$lib/people/place'
+import { placeOf, samePlace } from '$lib/people/place'
 import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
 import { toastState } from '$lib/ui/toast-state.svelte'
 import { feetHitbox, isValidCharacterSelection, privateZoneAt, resolveGameTables, resolvePrivateZones, selectGameTable, tableContains } from '@kangeikai/shared'
@@ -97,7 +98,7 @@ export const ROOM_CONNECTION_READY_EVENT = 'room-connection-ready'
 export const ZONES_READY_EVENT = 'zones-ready'
 
 /**
- * Emitted with the label of the place the local avatar is in each time it changes (#342), not on
+ * Emitted with the `Place` the local avatar is in each time it changes (#342), not on
  * every step. Starts once the server has placed the avatar, so a start-up position is never named.
  */
 export const LOCAL_PLACE_EVENT = 'local-place'
@@ -392,7 +393,7 @@ export class OfficeScene extends Phaser.Scene {
   private readonly zoneHoverDelay = new HoverDelay()
   /** Set once the server has placed the local avatar (so its position means something), then the place last reported. */
   private placed = false
-  private reportedPlace: string | undefined
+  private reportedPlace: Place | undefined
   /** Whether the mouse is over the game canvas: the pointer keeps its last position when it goes onto the HUD, so the position alone says nothing. */
   private pointerOverCanvas = false
   private readonly callTiles = new CallTiles()
@@ -807,7 +808,7 @@ export class OfficeScene extends Phaser.Scene {
     if (!this.placed)
       return
     const place = placeOf(this.privateZones, this.avatar)
-    if (place === this.reportedPlace)
+    if (samePlace(place, this.reportedPlace))
       return
     this.reportedPlace = place
     this.game.events.emit(LOCAL_PLACE_EVENT, place)

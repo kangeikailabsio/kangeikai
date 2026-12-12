@@ -36,6 +36,7 @@ import { applyPositionCorrection } from '$lib/game/input/position-correction'
 import { queueActiveMapLoad } from '$lib/game/map/active-map'
 import { resolveApproachPoint } from '$lib/game/map/approach-point'
 import { buildPathfindingGrid, findPath } from '$lib/game/map/pathfinding'
+import { ZoneSpotlight } from '$lib/game/map/zone-spotlight'
 import { RoomConnection } from '$lib/network/room-connection'
 import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
 import { followState } from '$lib/people/follow-state.svelte'
@@ -164,19 +165,6 @@ const HOVER_RING_FILL_ALPHA = 0.15
  * Radius of both the hover ring and its hit area — what you see is exactly what triggers it.
  */
 const AVATAR_HOVER_RADIUS_PX = 36
-
-/**
- * "Spotlight" dimming (issue #151, Gather-style): while the local avatar is inside a private
- * zone, everything outside it — terrain and other avatars alike — dims under a semi-transparent
- * overlay, drawn as four rectangles framing the zone's own (always axis-aligned, per
- * `privateZoneAt`) bounds rather than any Phaser mask — `GeometryMask` is Canvas-renderer only,
- * and this game runs WebGL, but a rectangle-minus-rectangle "picture frame" needs no masking API
- * at all.
- */
-const PRIVATE_ZONE_SPOTLIGHT_ALPHA = 0.5
-const PRIVATE_ZONE_SPOTLIGHT_FADE_MS = 250
-/** Above `AvatarNameLabel`'s `LABEL_DEPTH` (10_000) — dims labels and sprites alike, not just tiles. */
-const PRIVATE_ZONE_SPOTLIGHT_DEPTH = 20_000
 /**
  * Shifts the ring/hit area down from the raw frame middle, toward the feet — a middle ground
  * between the frame's geometric center and `feetHitbox`'s bottom edge in avatar.ts
@@ -386,10 +374,7 @@ export class OfficeScene extends Phaser.Scene {
   private wasAttentionModalOpen = false
   /** The `spaces` layer's `private: true` objects, read once in `create()` (issue #151's spotlight needs the same zones `PrivateRoomController` already gets). */
   private privateZones: readonly PrivateZone[] = []
-  private privateZoneSpotlight!: Phaser.GameObjects.Graphics
-  /** The zone the local avatar was in as of the last frame, or `null` — only redraws/re-fades the spotlight on a change, not every frame. */
-  private currentSpotlightZoneId: number | null = null
-  private spotlightTween: Phaser.Tweens.Tween | undefined
+  private zoneSpotlight!: ZoneSpotlight
   private readonly callTiles = new CallTiles()
 
   constructor() {
@@ -466,9 +451,7 @@ export class OfficeScene extends Phaser.Scene {
         toastState.show(event.message)
     })
 
-    this.privateZoneSpotlight = this.add.graphics()
-    this.privateZoneSpotlight.setDepth(PRIVATE_ZONE_SPOTLIGHT_DEPTH)
-    this.privateZoneSpotlight.setAlpha(0)
+    this.zoneSpotlight = new ZoneSpotlight(this, this.mapWidthPx, this.mapHeightPx)
 
     // Only add 'custom' to the list actually animated if its textures were loaded in preload()
     // (this.customAvatarSheets set) — generateFrameNumbers would fail against a texture that
@@ -777,45 +760,9 @@ export class OfficeScene extends Phaser.Scene {
    * `avatar.x/y` instead of snapping to it, smoothing the ~50ms-stepped updates into
    * continuous motion (T026).
    */
-  /**
-   * Fades the private-zone spotlight in/out as the local avatar crosses a zone boundary
-   * (issue #151) — only redraws/re-tweens on an actual zone change, not every frame, since
-   * `privateZoneAt` runs here unconditionally on every `update()` tick.
-   */
+  /** The spotlight follows the zone the local avatar is in (issue #151); `ZoneSpotlight` only acts on a change. */
   private updatePrivateZoneSpotlight(): void {
-    const zone = privateZoneAt(this.privateZones, this.avatar.x, this.avatar.y)
-    const zoneId = zone?.id ?? null
-    if (zoneId === this.currentSpotlightZoneId) {
-      return
-    }
-    this.currentSpotlightZoneId = zoneId
-
-    if (zone) {
-      this.drawPrivateZoneSpotlightFrame(zone)
-    }
-
-    this.spotlightTween?.stop()
-    this.spotlightTween = this.tweens.add({
-      targets: this.privateZoneSpotlight,
-      alpha: zone ? PRIVATE_ZONE_SPOTLIGHT_ALPHA : 0,
-      duration: PRIVATE_ZONE_SPOTLIGHT_FADE_MS,
-    })
-  }
-
-  /**
-   * Draws the dimmed area as four rectangles framing `zone`'s bounds (always axis-aligned, per
-   * `PrivateZone`) instead of masking — a rectangle-minus-rectangle "picture frame" needs no
-   * masking API at all. The shape itself is opaque black; `updatePrivateZoneSpotlight`'s tween
-   * on the Graphics object's own alpha is what fades it in/out and caps its final darkness.
-   */
-  private drawPrivateZoneSpotlightFrame(zone: PrivateZone): void {
-    const graphics = this.privateZoneSpotlight
-    graphics.clear()
-    graphics.fillStyle(0x000000, 1)
-    graphics.fillRect(0, 0, this.mapWidthPx, zone.y) // above the zone
-    graphics.fillRect(0, zone.y + zone.height, this.mapWidthPx, this.mapHeightPx - (zone.y + zone.height)) // below
-    graphics.fillRect(0, zone.y, zone.x, zone.height) // left of the zone, same row
-    graphics.fillRect(zone.x + zone.width, zone.y, this.mapWidthPx - (zone.x + zone.width), zone.height) // right
+    this.zoneSpotlight.setTarget(privateZoneAt(this.privateZones, this.avatar.x, this.avatar.y))
   }
 
   private updateRemoteAvatarViews(deltaSeconds: number): void {

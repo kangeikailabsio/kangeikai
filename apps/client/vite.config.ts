@@ -42,6 +42,7 @@ export default defineConfig({
         'src/lib/game/scenes/**',
         'src/lib/game/entities/**',
         'src/lib/game/games/table-glow.ts',
+        'src/lib/game/map/zone-spotlight.ts',
         'src/lib/character/compose-character.ts',
         'src/lib/character/character-portrait.ts',
         // Reactive stores (`$state`) the Svelte components read: they hold values and have no rules of their own.

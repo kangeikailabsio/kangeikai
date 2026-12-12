@@ -115,3 +115,16 @@ test('a person in the People list is drawn as a figure that assistive technology
   await expect(figure.locator('rect.bar')).toHaveCount(1)
   await context.close()
 })
+
+test('each row of the People list shows a portrait and keeps its accessible name', async ({ browser }) => {
+  const { page, context } = await newPlayer(browser, 'HudPortrait')
+  await enterTheOffice(page)
+  await page.getByRole('button', { name: 'People' }).click()
+  const row = page.locator('.member-row', { hasText: 'You' })
+
+  await expect(row.locator('.member-portrait')).toBeVisible()
+  await expect(row.locator('.member-portrait')).toHaveAttribute('aria-hidden', 'true')
+  // The portrait adds nothing to the name: not even an initial.
+  await expect(page.getByRole('button', { name: 'You Available', exact: true })).toBeVisible()
+  await context.close()
+})

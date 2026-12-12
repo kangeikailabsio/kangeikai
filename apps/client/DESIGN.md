@@ -279,11 +279,12 @@ chevron opens a device menu on Ink 1.
 
 ### People list
 An `<aside>` named by an `<h2>` ("People (3)"), on Ink 1. One row per person, and each row is a
-button that opens that person's profile (the same panel a click on the map opens): an 8px square
-status dot, the name ("You" for yourself), and the word "Busy" in Busy Red Text when they are
-busy ("Available" is read, not shown). Opened from a row, the profile takes focus and gives it back
-to the row on Escape or Close; a click on the map never moves focus. Portraits and the place of
-each person are *Planned*.
+button that opens that person's profile (the same panel a click on the map opens): a 32px portrait
+(head and shoulders of the avatar, the person's initial when the sprite is unknown; hidden from
+assistive technology), the name ("You" for yourself, ellipsised when long), the presence figure and
+the word "Busy" in Busy Red Text when they are busy ("Available" is read, not shown). Opened from a
+row, the profile takes focus and gives it back to the row on Escape or Close; a click on the map
+never moves focus. The place of each person is *Planned*.
 
 ### Notices
 Every notice goes in the notification column: the toast and the hello toast are Ink 2 boxes with
@@ -321,7 +322,7 @@ read the CSS tokens. Moving it to Jost and the ink ramp is *Planned*.
   table", "Open floor", "Desks") with its figures in a row, on Ink 2 with stepped corners. A person
   joining or moving adds or moves one figure in place.
 - **Greeting:** "Welcome back, Leo. 4 people are in", an Ink 2 box in the notification column.
-- **A richer People row:** a 32px portrait and the person's place under the name.
+- **The person's place** under the name in each People row.
 
 ## Do's and Don'ts
 

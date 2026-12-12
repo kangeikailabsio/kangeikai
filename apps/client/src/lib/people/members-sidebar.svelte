@@ -1,4 +1,5 @@
 <script lang='ts'>
+  import AvatarPortrait from '$lib/people/avatar-portrait.svelte'
   import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
   import PresenceFigure from '$lib/ui/presence-figure.svelte'
@@ -8,6 +9,10 @@
   }
 
   const { open }: Props = $props()
+
+  /** The portrait shows head and shoulders of the 64px frame: the figure starts about 12px down it. */
+  const PORTRAIT_HEIGHT = 32
+  const PORTRAIT_OFFSET_Y = 12
 </script>
 
 {#if open}
@@ -22,8 +27,12 @@
             aria-haspopup='dialog'
             onclick={event => avatarProfileState.open(person.sessionId, event.currentTarget)}
           >
-            <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />
+            <!-- Decorative: the row's name is the person's name, and the initial must not join it. -->
+            <span class='member-portrait' aria-hidden='true'>
+              <AvatarPortrait spriteType={person.spriteType} name={person.name} height={PORTRAIT_HEIGHT} offsetY={PORTRAIT_OFFSET_Y} />
+            </span>
             <span class='member-name'>{person.isLocal ? 'You' : person.name}</span>
+            <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />
             {#if person.presence === 'busy'}
               <span class='member-presence'>Busy</span>
             {:else}
@@ -84,9 +93,13 @@
     background: var(--ink-2);
   }
 
+  .member-portrait {
+    display: flex;
+    flex-shrink: 0;
+  }
+
   .member-presence {
     flex-shrink: 0;
-    margin-left: auto;
     color: var(--busy-text);
     font-size: var(--text-label);
   }
@@ -101,6 +114,8 @@
   }
 
   .member-name {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

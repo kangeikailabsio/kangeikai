@@ -67,6 +67,11 @@ export const OFFICE_MESSAGES = {
     direction: 'toServer',
     schema: v.object({ presence: presenceSchema }),
   },
+  /** Whether the person is speaking right now (issue #185), sent only when it changes. */
+  setSpeaking: {
+    direction: 'toServer',
+    schema: v.object({ speaking: v.boolean() }),
+  },
   interaction: {
     direction: 'toServer',
     schema: v.object({ kind: v.picklist(INTERACTION_KINDS), targetSessionId: v.string() }),

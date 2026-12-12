@@ -120,6 +120,7 @@ describe('the office protocol table', () => {
   const samples = {
     updateState: { x: 10, y: 20, direction: 'left', motionState: 'walking' },
     setPresence: { presence: 'busy' },
+    setSpeaking: { speaking: true },
     interaction: { kind: 'hello', targetSessionId: 'abc' },
     interactionReceived: { kind: 'attention', fromSessionId: 'abc', fromDisplayName: 'Ana' },
     spawn: { x: 300, y: 2300 },

@@ -12,16 +12,22 @@ const LABEL_DEPTH = 10_000
 const LABEL_BUSY_DOT_COLOR = 0xEF4444
 const LABEL_BUSY_DOT_RADIUS = 3
 const LABEL_BUSY_DOT_GAP = 5
+// The speech bubble (issue #185), in pixel steps above the pill; its bottom tip stays clear of it.
+const BUBBLE_COLOR = 0xFFFFFF
+const BUBBLE_DOT_COLOR = 0x111827
+const BUBBLE_TOP = -33
 
 /**
  * Persistent identity label anchored above an avatar. Keeping the visual composition in a
  * container lets the busy indicator sit alongside the name: a red dot drawn into the same
- * `Graphics` as the pill, so presence changes never create or destroy game objects.
+ * `Graphics` as the pill, so presence changes never create or destroy game objects. The speech
+ * bubble lives in the same container, so it follows, stacks and goes away with the name.
  */
 export class AvatarNameLabel {
   private readonly container: Phaser.GameObjects.Container
   private readonly background: Phaser.GameObjects.Graphics
   private readonly name: Phaser.GameObjects.Text
+  private readonly bubble: Phaser.GameObjects.Graphics
   private presence: AvatarPresence = 'available'
 
   constructor(scene: Phaser.Scene, x: number, y: number, text: string) {
@@ -32,13 +38,23 @@ export class AvatarNameLabel {
     }).setOrigin(0.5)
     this.background = scene.add.graphics()
     this.redraw()
+    this.bubble = this.drawBubble(scene).setVisible(false)
 
-    this.container = scene.add.container(x, y - LABEL_OFFSET_Y, [this.background, this.name])
+    this.container = scene.add.container(x, y - LABEL_OFFSET_Y, [this.background, this.name, this.bubble])
       .setDepth(LABEL_DEPTH)
   }
 
   setPosition(x: number, y: number): void {
     this.container.setPosition(x, y - LABEL_OFFSET_Y)
+  }
+
+  /** Whether the speech bubble is showing: what a test reads instead of the canvas. */
+  get speaking(): boolean {
+    return this.bubble.visible
+  }
+
+  setSpeaking(speaking: boolean): void {
+    this.bubble.setVisible(speaking)
   }
 
   setPresence(presence: AvatarPresence): void {
@@ -78,6 +94,21 @@ export class AvatarNameLabel {
         .fillStyle(LABEL_BUSY_DOT_COLOR)
         .fillCircle(-contentWidth / 2 + LABEL_BUSY_DOT_RADIUS, 0, LABEL_BUSY_DOT_RADIUS)
     }
+  }
+
+  /** A white box with stepped corners, a two-step tail and three dots, all in whole pixels. */
+  private drawBubble(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+    const top = BUBBLE_TOP
+    const bubble = scene.add.graphics()
+      .fillStyle(BUBBLE_COLOR)
+      .fillRect(-9, top, 18, 12)
+      .fillRect(-11, top + 2, 22, 8)
+      .fillRect(-3, top + 12, 6, 2)
+      .fillRect(-1, top + 14, 2, 2)
+      .fillStyle(BUBBLE_DOT_COLOR)
+    for (const x of [-6, -1, 4])
+      bubble.fillRect(x, top + 5, 2, 2)
+    return bubble
   }
 
   destroy(): void {

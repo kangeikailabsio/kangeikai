@@ -1,4 +1,4 @@
-import { HOVER_DELAY_MS, HoverDelay, spotlightTarget } from '$lib/game/map/zone-hover'
+import { HOVER_DELAY_MS, HoverDelay, spotlightTarget, zoneNameShown } from '$lib/game/map/zone-hover'
 import { describe, expect, it } from 'vitest'
 
 const kitchen = { id: 44, name: 'kitchen', label: 'Kitchen', x: 0, y: 0, width: 100, height: 100 }
@@ -19,6 +19,22 @@ describe('spotlightTarget', () => {
 
   it('is nothing when there is neither', () => {
     expect(spotlightTarget({ hovered: null, own: null })).toBeNull()
+  })
+})
+
+describe('zoneNameShown', () => {
+  it('is the name of a zone the mouse is over, when the avatar is not in it', () => {
+    expect(zoneNameShown({ target: desk, own: null })).toBe(desk)
+    expect(zoneNameShown({ target: desk, own: kitchen })).toBe(desk)
+  })
+
+  it('is nothing for the zone the avatar is in: they know where they are', () => {
+    expect(zoneNameShown({ target: kitchen, own: kitchen })).toBeNull()
+  })
+
+  it('is nothing when nothing is spotlit', () => {
+    expect(zoneNameShown({ target: null, own: kitchen })).toBeNull()
+    expect(zoneNameShown({ target: null, own: null })).toBeNull()
   })
 })
 

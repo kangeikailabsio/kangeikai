@@ -11,6 +11,11 @@ export function spotlightTarget({ hovered, own }: { hovered: PrivateZone | null,
   return hovered ?? own
 }
 
+/** The zone whose name is shown: the spotlit zone, unless it is the one the avatar is in. */
+export function zoneNameShown({ target, own }: { target: PrivateZone | null, own: PrivateZone | null }): PrivateZone | null {
+  return target !== null && target.id !== own?.id ? target : null
+}
+
 /**
  * Turns "the zone under the mouse this frame" into "the zone the mouse has settled on". A zone
  * settles once the mouse has stayed in it for `HOVER_DELAY_MS`; leaving every zone lets go at

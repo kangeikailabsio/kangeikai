@@ -7,6 +7,7 @@ interface E2eHook {
   activeRoom: () => 'office' | 'private'
   toast: (message: string) => void
   spotlightZone: () => string | undefined
+  zoneName: () => string | undefined
   zonePoint: (label: string) => { x: number, y: number } | undefined
 }
 
@@ -51,6 +52,11 @@ export async function showToast(page: Page, message: string): Promise<void> {
 /** The label of the zone the map is spotlighting (the dimming and the name above it), if any. */
 export async function spotlightZone(page: Page): Promise<string | undefined> {
   return page.evaluate(() => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.spotlightZone())
+}
+
+/** The name shown above a zone on the map, if any. */
+export async function zoneName(page: Page): Promise<string | undefined> {
+  return page.evaluate(() => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.zoneName())
 }
 
 /** Puts the mouse over the centre of the zone with this label, once the camera has stopped moving (it follows the avatar after a teleport). */

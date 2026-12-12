@@ -36,6 +36,8 @@ export class ZoneSpotlight {
   private readonly nameTag: Phaser.GameObjects.Container
   private nameTween: Phaser.Tweens.Tween | undefined
   private label: string | undefined
+  private nameLabel: string | undefined
+  private nameZoneId: number | null = null
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -51,13 +53,27 @@ export class ZoneSpotlight {
     this.nameTag = scene.add.container(0, 0, [this.namePill, this.name]).setDepth(NAME_DEPTH).setAlpha(0)
   }
 
-  /** The name now shown (or fading in) on the map, if any: what a test reads instead of the canvas. */
+  /** The label of the zone dimmed around, if any: what a test reads instead of the canvas. */
   get targetLabel(): string | undefined {
     return this.label
   }
 
-  /** Dims everything outside `zone`, or lifts the dimming when it is `null`; calling it again with the same zone does nothing. */
-  setTarget(zone: PrivateZone | null): void {
+  /** The name shown (or fading in) above a zone, if any: likewise. */
+  get shownName(): string | undefined {
+    return this.nameLabel
+  }
+
+  /**
+   * Dims everything outside `zone` (or lifts the dimming when it is `null`) and shows `named`'s
+   * name above its top edge (or hides it when `named` is `null`). Calling it again with the same
+   * arguments does nothing.
+   */
+  setTarget(zone: PrivateZone | null, named: PrivateZone | null = null): void {
+    this.setDimming(zone)
+    this.setName(named)
+  }
+
+  private setDimming(zone: PrivateZone | null): void {
     const zoneId = zone?.id ?? null
     if (zoneId === this.targetId) {
       return
@@ -66,15 +82,27 @@ export class ZoneSpotlight {
 
     if (zone) {
       this.drawFrame(zone)
-      this.showName(zone)
     }
     this.label = zone?.label
 
-    const duration = fadeDuration()
     this.tween?.stop()
-    this.tween = this.scene.tweens.add({ targets: this.graphics, alpha: zone ? SPOTLIGHT_ALPHA : 0, duration })
+    this.tween = this.scene.tweens.add({ targets: this.graphics, alpha: zone ? SPOTLIGHT_ALPHA : 0, duration: fadeDuration() })
+  }
+
+  private setName(zone: PrivateZone | null): void {
+    const zoneId = zone?.id ?? null
+    if (zoneId === this.nameZoneId) {
+      return
+    }
+    this.nameZoneId = zoneId
+
+    if (zone) {
+      this.showName(zone)
+    }
+    this.nameLabel = zone?.label
+
     this.nameTween?.stop()
-    this.nameTween = this.scene.tweens.add({ targets: this.nameTag, alpha: zone ? 1 : 0, duration })
+    this.nameTween = this.scene.tweens.add({ targets: this.nameTag, alpha: zone ? 1 : 0, duration: fadeDuration() })
   }
 
   /** Writes the zone's name into the pill and puts it above the zone's top edge, centred (inside the map). */

@@ -36,7 +36,7 @@ import { applyPositionCorrection } from '$lib/game/input/position-correction'
 import { queueActiveMapLoad } from '$lib/game/map/active-map'
 import { resolveApproachPoint } from '$lib/game/map/approach-point'
 import { buildPathfindingGrid, findPath } from '$lib/game/map/pathfinding'
-import { HoverDelay, spotlightTarget } from '$lib/game/map/zone-hover'
+import { HoverDelay, spotlightTarget, zoneNameShown } from '$lib/game/map/zone-hover'
 import { ZoneSpotlight } from '$lib/game/map/zone-spotlight'
 import { RoomConnection } from '$lib/network/room-connection'
 import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
@@ -559,6 +559,7 @@ export class OfficeScene extends Phaser.Scene {
           activeRoom: () => (this.avSession.privateRoom ? 'private' : 'office'),
           toast: message => toastState.show(message),
           spotlightZone: () => this.zoneSpotlight.targetLabel,
+          zoneName: () => this.zoneSpotlight.shownName,
           zonePoint: label => this.zonePagePoint(label),
         })
       : undefined
@@ -772,12 +773,14 @@ export class OfficeScene extends Phaser.Scene {
    */
   /**
    * The spotlight follows the zone under the mouse once it has settled there (issue #337), else the
-   * zone the local avatar is in (issue #151); `ZoneSpotlight` only acts on a change.
+   * zone the local avatar is in (issue #151); `ZoneSpotlight` only acts on a change. The name shows only
+   * for a zone the avatar is not in.
    */
   private updatePrivateZoneSpotlight(): void {
     const own = privateZoneAt(this.privateZones, this.avatar.x, this.avatar.y)
     const hovered = this.zoneHoverDelay.update(this.zoneUnderMouse(), this.time.now)
-    this.zoneSpotlight.setTarget(spotlightTarget({ hovered, own }))
+    const target = spotlightTarget({ hovered, own })
+    this.zoneSpotlight.setTarget(target, zoneNameShown({ target, own }))
   }
 
   /** Where on the page the centre of the zone with this label is (end-to-end tests only: a canvas has nothing to find it by). */

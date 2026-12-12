@@ -49,6 +49,9 @@
   /* Depth the pixel way: a hard, offset, unblurred block. */
   --shadow-block: 4px 4px 0 rgb(0 0 0 / 45%);
   --shadow-button: 3px 3px 0 rgb(0 0 0 / 45%);
+
+  /* The room's media bar sits 16px above the bottom edge and is about 55px tall: overlays that fill the screen keep this much free at the bottom. */
+  --media-bar-space: 5rem;
 }
 
 *,

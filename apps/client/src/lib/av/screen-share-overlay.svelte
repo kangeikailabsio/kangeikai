@@ -115,7 +115,7 @@
     z-index: 26;
     display: flex;
     flex-direction: column;
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--media-bar-space);
     pointer-events: auto;
   }
 

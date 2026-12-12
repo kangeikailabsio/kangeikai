@@ -292,7 +292,7 @@
   /* Nearly opaque: the office scene stops rendering while this is open, so there is no dimmed map
      left behind it to show through — only the canvas it cleared. */
   .pool-window.versus { --chrome: 490px; }
-  .backdrop { position: fixed; inset: 0; z-index: 22; background: rgb(3 6 8 / 94%); display: flex; justify-content: center; align-items: center; padding: 16px 16px 68px; pointer-events: auto; }
+  .backdrop { position: fixed; inset: 0; z-index: 22; background: rgb(3 6 8 / 94%); display: flex; justify-content: center; align-items: center; padding: 16px 16px var(--media-bar-space); pointer-events: auto; }
   .pool-window { --chrome: 450px; position: relative; width: min(1050px, 100%); max-height: 100%; overflow: auto; border: 1px solid #486357; border-radius: 18px; background: #15241f; color: #f3f5ec; box-shadow: 0 20px 80px #0008; padding: 18px; }
   header, footer, .players, .status { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   h1 { margin: 0; font-size: 22px; } h1 span, p, small { color: #b5c8bc; } h1 span { font-size: 14px; } p { margin: 5px 0; }
@@ -340,7 +340,7 @@
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Short screens: trim the chrome around the canvas so the actions stay in view. */
   @media (max-height: 720px) {
-    .backdrop { padding: 8px 8px 60px; }
+    .backdrop { padding: 8px 8px var(--media-bar-space); }
     .pool-window { --chrome: 340px; padding: 8px 14px; border-radius: 12px; }
     .pool-window.versus { --chrome: 372px; }
     .team { padding: 4px 8px; } .member { min-height: 30px; } .portrait { height: 28px; }

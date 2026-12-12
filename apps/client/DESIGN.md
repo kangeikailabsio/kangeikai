@@ -120,7 +120,7 @@ components:
 > The tokens and primitives are shipped in `src/app.css` and used by every surface (#309), the room
 > HUD has its regions and toggle states (#310), and the People list and the dialogs are keyboard
 > reachable (#311, #312). What is **not built yet** is marked *Planned*: stepped corners, the
-> presence figure, the isotype block and the greeting. Everything else here describes the code.
+> isotype block and the greeting. Everything else here describes the code.
 
 ## Overview
 
@@ -250,7 +250,11 @@ then dialogs. Escape closes the top layer only.
 - **Pixel icons** are drawn on a 12×12 grid as SVG `rect`s (`lib/ui/pixel-icon.svelte`), in the
   current text colour, rendered with `shape-rendering: crispEdges` and hidden from assistive
   technology: the button carries the name. A device that is off adds a slash across the icon.
-- **The presence figure** (*Planned*) is drawn the same way, 7×12 units.
+- **The presence figure** is drawn the same way, 7×12 units, shown at 14×24px
+  (`lib/ui/presence-figure.svelte`), one per person in the People list. Present Green when
+  available; Busy Red with a Paper bar across it when busy, so the shape tells the state apart
+  without the colour. **Never scale it to a fraction, animate it, or give it a face**: bigger or
+  cuter, it becomes a game sprite.
 
 ## Components
 
@@ -311,10 +315,8 @@ The name above each avatar on the map is Phaser canvas text (white Arial, 11px, 
 read the CSS tokens. Moving it to Jost and the ink ramp is *Planned*.
 
 ### Planned
-- **Presence figure (signature):** one per person, 7×12 pixel units, shown at 14×24px. Fill by
-  state: Present Green (available), Busy Red (busy), Idle Grey outline only (idle); the shape
-  changes with state as well as the colour, so state never depends on colour alone. **Never scale
-  it up, animate it, or give it a face**: bigger or cuter, it becomes a game sprite.
+- **Idle figure:** Idle Grey, outline only. There is no idle state yet, so only the figure's
+  available and busy forms exist.
 - **Isotype block (signature):** at the top of the People rail, one line per place ("Meeting
   table", "Open floor", "Desks") with its figures in a row, on Ink 2 with stepped corners. A person
   joining or moving adds or moves one figure in place.

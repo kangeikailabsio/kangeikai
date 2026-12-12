@@ -95,3 +95,23 @@ test('a busy person is named as busy in the People list', async ({ browser }) =>
   await ana.context.close()
   await bruno.context.close()
 })
+
+test('a person in the People list is drawn as a figure that assistive technology does not see, and a busy row still says Busy', async ({ browser }) => {
+  const { page, context } = await newPlayer(browser, 'HudFigure')
+  await enterTheOffice(page)
+  await page.getByRole('button', { name: 'People' }).click()
+  const row = page.locator('.member-row', { hasText: 'You' })
+  const figure = row.locator('svg.presence-figure')
+
+  await expect(figure).toHaveAttribute('aria-hidden', 'true')
+  await expect(row).toContainText('Available')
+  await expect(figure).not.toHaveClass(/busy/)
+
+  await page.getByRole('button', { name: 'Busy', exact: true }).click()
+
+  await expect(row).toContainText('Busy')
+  await expect(figure).toHaveClass(/busy/)
+  // The busy figure carries the bar; the available one does not: the state is in the shape.
+  await expect(figure.locator('rect.bar')).toHaveCount(1)
+  await context.close()
+})

@@ -50,6 +50,10 @@
   let currentIdleSheet: string | undefined
   let composeToken = 0
   let saving = $state(false)
+  let saveError = $state(false)
+  let dialog: HTMLDialogElement | undefined = $state()
+  /** A press that started on the backdrop: only then does a click on it mean "close" (dragging a selection out of the box ends there too). */
+  let pressedOnBackdrop = false
 
   async function updatePreviewFrame(): Promise<void> {
     if (!currentIdleSheet)
@@ -69,9 +73,23 @@
     await updatePreviewFrame()
   }
 
+  // A native modal dialog: the browser traps Tab, makes the page behind inert and closes on Escape.
+  // Focus goes back to whatever had it (the "Edit avatar" button) when the dialog goes away.
   onMount(() => {
+    const opener = document.activeElement
+    dialog?.showModal()
     void recompose()
+    return () => {
+      dialog?.close()
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus()
+    }
   })
+
+  function handleBackdropClick(event: MouseEvent): void {
+    if (event.target === dialog && pressedOnBackdrop)
+      onClose()
+  }
 
   function rotate(direction: AvatarDirection): void {
     previewDirection = direction
@@ -157,15 +175,31 @@
 
   async function handleSave(): Promise<void> {
     saving = true
-    const sheets = await composeCharacterSheets(working)
-    saving = false
-    onSave({ selection: $state.snapshot(working), sheets })
+    saveError = false
+    try {
+      const sheets = await composeCharacterSheets(working)
+      onSave({ selection: $state.snapshot(working), sheets })
+    }
+    catch {
+      saveError = true
+    }
+    finally {
+      saving = false
+    }
   }
 </script>
 
-<div class='creator-overlay' role='dialog' aria-modal='true' aria-label='Character Creator'>
+<!-- The dialog is the only thing the backdrop click lands on; Escape is the browser's `close` event. -->
+<dialog
+  class='creator-overlay'
+  aria-labelledby='creator-title'
+  bind:this={dialog}
+  onclose={onClose}
+  onpointerdown={(event) => { pressedOnBackdrop = event.target === dialog }}
+  onclick={handleBackdropClick}
+>
   <div class='creator-modal'>
-    <h2>Edit your avatar</h2>
+    <h2 id='creator-title'>Edit your avatar</h2>
 
     <div class='preview'>
       {#if previewUrl}
@@ -175,7 +209,7 @@
       {/if}
       <div class='rotate-controls'>
         {#each PREVIEW_DIRECTIONS as { direction, label } (direction)}
-          <button type='button' class:active={previewDirection === direction} onclick={() => rotate(direction)}>
+          <button type='button' class:active={previewDirection === direction} aria-pressed={previewDirection === direction} onclick={() => rotate(direction)}>
             {label}
           </button>
         {/each}
@@ -259,6 +293,10 @@
       {/if}
     </div>
 
+    {#if saveError}
+      <p class='save-error' role='alert'>Couldn't save your avatar. Try again.</p>
+    {/if}
+
     <div class='actions'>
       <button type='button' class='btn btn-ghost' onclick={shuffle}>Shuffle</button>
       <div class='actions-right'>
@@ -269,16 +307,22 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 <style>
   .creator-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    /* The UA centres a modal dialog with auto margins; keep that. */
+    margin: auto;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--paper);
+    overflow: visible;
+  }
+
+  .creator-overlay::backdrop {
     background: var(--scrim);
   }
 
@@ -358,6 +402,12 @@
 
   select {
     padding: var(--space-2);
+    font-size: var(--text-label);
+  }
+
+  .save-error {
+    margin: 0;
+    color: var(--busy-text);
     font-size: var(--text-label);
   }
 

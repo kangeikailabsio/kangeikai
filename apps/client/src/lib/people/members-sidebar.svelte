@@ -10,9 +10,12 @@
 
   const { open }: Props = $props()
 
-  /** The portrait shows head and shoulders of the 64px frame: the figure starts about 12px down it. */
-  const PORTRAIT_HEIGHT = 32
-  const PORTRAIT_OFFSET_Y = 12
+  /**
+   * The portrait is the head and collar of the 64px frame: the head spans about rows 14 to 46 of it,
+   * so this window (rows 14 to 50, at 1:1 so the pixels stay crisp) keeps the whole face.
+   */
+  const PORTRAIT_HEIGHT = 36
+  const PORTRAIT_OFFSET_Y = 14
 </script>
 
 {#if open}

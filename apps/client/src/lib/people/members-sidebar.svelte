@@ -1,4 +1,5 @@
 <script lang='ts'>
+  import type { RosterPerson } from '$lib/people/roster'
   import AvatarPortrait from '$lib/people/avatar-portrait.svelte'
   import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
@@ -16,6 +17,14 @@
    */
   const PORTRAIT_HEIGHT = 36
   const PORTRAIT_OFFSET_Y = 14
+
+  const displayName = (person: RosterPerson): string => person.isLocal ? 'You' : person.name
+
+  /** What a screen reader says for the row: the name, the state, then the place. */
+  function rowLabel(person: RosterPerson): string {
+    const state = person.presence === 'busy' ? 'Busy' : 'Available'
+    return `${displayName(person)} ${state}${person.place ? `, ${person.place}` : ''}`
+  }
 </script>
 
 {#if open}
@@ -28,18 +37,22 @@
             type='button'
             class='member-row'
             aria-haspopup='dialog'
+            aria-label={rowLabel(person)}
             onclick={event => avatarProfileState.open(person.sessionId, event.currentTarget)}
           >
             <!-- Decorative: the row's name is the person's name, and the initial must not join it. -->
             <span class='member-portrait' aria-hidden='true'>
               <AvatarPortrait spriteType={person.spriteType} characterSelection={person.characterSelection} name={person.name} height={PORTRAIT_HEIGHT} offsetY={PORTRAIT_OFFSET_Y} />
             </span>
-            <span class='member-name'>{person.isLocal ? 'You' : person.name}</span>
+            <span class='member-text'>
+              <span class='member-name'>{displayName(person)}</span>
+              {#if person.place}
+                <span class='member-place'>{person.place}</span>
+              {/if}
+            </span>
             <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />
             {#if person.presence === 'busy'}
               <span class='member-presence'>Busy</span>
-            {:else}
-              <span class='visually-hidden'>Available</span>
             {/if}
           </button>
         </li>
@@ -107,18 +120,22 @@
     font-size: var(--text-label);
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+  .member-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .member-place {
     overflow: hidden;
-    clip-path: inset(50%);
+    color: var(--muted);
+    font-size: var(--text-label);
     white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .member-name {
-    flex: 1;
-    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

@@ -281,10 +281,12 @@ chevron opens a device menu on Ink 1.
 An `<aside>` named by an `<h2>` ("People (3)"), on Ink 1. One row per person, and each row is a
 button that opens that person's profile (the same panel a click on the map opens): a 32×36px portrait
 (head and collar of the avatar, the person's initial when the sprite is unknown; hidden from
-assistive technology), the name ("You" for yourself, ellipsised when long), the presence figure and
+assistive technology), the name ("You" for yourself, ellipsised when long) with the person's place
+under it in Label Muted ("Desk 3", "Kitchen", "Open floor"), the presence figure and
 the word "Busy" in Busy Red Text when they are busy ("Available" is read, not shown). Opened from a
 row, the profile takes focus and gives it back to the row on Escape or Close; a click on the map
-never moves focus. The place of each person is *Planned*.
+never moves focus. The button's name reads the state and then the place ("Ana Busy, Kitchen"); the
+place is not a live region, since it changes while people walk.
 
 ### Notices
 Every notice goes in the notification column: the toast, the hello toast and the greeting are Ink 2
@@ -326,7 +328,6 @@ read the CSS tokens. Moving it to Jost and the ink ramp is *Planned*.
 - **Isotype block (signature):** at the top of the People rail, one line per place ("Meeting
   table", "Open floor", "Desks") with its figures in a row, on Ink 2 with stepped corners. A person
   joining or moving adds or moves one figure in place.
-- **The person's place** under the name in each People row.
 
 ## Do's and Don'ts
 

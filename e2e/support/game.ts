@@ -8,6 +8,7 @@ interface E2eHook {
   toast: (message: string) => void
   spotlightZone: () => string | undefined
   zoneName: () => string | undefined
+  speakingNames: () => string[]
   zonePoint: (label: string) => { x: number, y: number } | undefined
 }
 
@@ -74,6 +75,11 @@ export async function hoverZone(page: Page, label: string): Promise<void> {
   if (!point)
     throw new Error(`no zone labelled "${label}"`)
   await page.mouse.move(point.x, point.y, { steps: 4 })
+}
+
+/** The names of the people whose avatar shows a speech bubble right now. */
+export async function speakingNames(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.speakingNames())
 }
 
 export const muteButton = (page: Page) => page.getByRole('button', { name: 'Microphone', exact: true })

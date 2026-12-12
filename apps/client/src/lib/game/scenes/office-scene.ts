@@ -353,6 +353,10 @@ export class OfficeScene extends Phaser.Scene {
       onScreenShareHandoffFailed: () => toastState.show('Couldn\'t continue screen share — try sharing again'),
       onPrivateRoomConnect: () => this.callTiles.reset(),
       onDeviceLost: kind => toastState.show(deviceLostText(kind)),
+      onSpeakingChanged: (speaking) => {
+        this.avatarNameLabel.setSpeaking(speaking)
+        this.roomConnection.sendSpeaking(speaking)
+      },
     },
   })
 
@@ -580,6 +584,7 @@ export class OfficeScene extends Phaser.Scene {
           spotlightZone: () => this.zoneSpotlight.targetLabel,
           zoneName: () => this.zoneSpotlight.shownName,
           zonePoint: label => this.zonePagePoint(label),
+          speakingNames: () => this.speakingNames(),
         })
       : undefined
 
@@ -814,6 +819,12 @@ export class OfficeScene extends Phaser.Scene {
     this.game.events.emit(LOCAL_PLACE_EVENT, place)
   }
 
+  /** The names of the people whose avatar is showing a speech bubble (end-to-end tests only). */
+  private speakingNames(): string[] {
+    const remote = [...this.remoteAvatars.values()].filter(entry => entry.nameLabel.speaking).map(entry => entry.displayName)
+    return this.avatarNameLabel.speaking ? [this.displayName, ...remote] : remote
+  }
+
   /** Where on the page the centre of the zone with this label is (end-to-end tests only: a canvas has nothing to find it by). */
   private zonePagePoint(label: string): { x: number, y: number } | undefined {
     const zone = this.privateZones.find(candidate => candidate.label === label)
@@ -913,6 +924,7 @@ export class OfficeScene extends Phaser.Scene {
     this.makeAvatarHoverable(view, sessionId)
     const nameLabel = new AvatarNameLabel(this, avatar.x, avatar.y, state.displayName)
     nameLabel.setPresence(state.presence)
+    nameLabel.setSpeaking(state.speaking ?? false)
 
     this.remoteAvatars.set(sessionId, { avatar, view, nameLabel, presence: state.presence, displayName: state.displayName, renderX: avatar.x, renderY: avatar.y, hasCustomAppearance: false })
 
@@ -983,6 +995,7 @@ export class OfficeScene extends Phaser.Scene {
     entry.avatar.motionState = state.motionState
     entry.presence = state.presence
     entry.nameLabel.setPresence(state.presence)
+    entry.nameLabel.setSpeaking(state.speaking ?? false)
 
     const animationKey = entry.hasCustomAppearance
       ? remoteCustomAnimationKey(sessionId, state.motionState, state.direction)

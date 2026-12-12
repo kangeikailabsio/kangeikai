@@ -581,6 +581,9 @@
     z-index: 30;
     display: flex;
     gap: var(--space-2);
+    /* A fixed box at left: 50% may be at most half the screen wide, which wrapped the labels: ask for the width the buttons need. */
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-4));
     padding: var(--space-2);
     background: var(--ink-1);
     box-shadow: var(--shadow-block);

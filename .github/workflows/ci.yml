@@ -117,7 +117,7 @@ jobs:
           - name: private rooms, connection
             files: tests/private-room-connection.spec.ts tests/movement.spec.ts tests/access.spec.ts
           - name: accounts and presence
-            files: tests/presence.spec.ts tests/resume.spec.ts tests/account-flow.spec.ts tests/layout.spec.ts tests/hud.spec.ts tests/character-creator.spec.ts tests/attention.spec.ts
+            files: tests/presence.spec.ts tests/resume.spec.ts tests/account-flow.spec.ts tests/layout.spec.ts tests/hud.spec.ts tests/character-creator.spec.ts tests/attention.spec.ts tests/media-bar.spec.ts
           - name: devices
             files: tests/device-menu.spec.ts tests/entry-devices.spec.ts
     steps:

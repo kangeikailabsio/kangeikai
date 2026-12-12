@@ -6,6 +6,8 @@ interface E2eHook {
   position: () => { x: number, y: number }
   activeRoom: () => 'office' | 'private'
   toast: (message: string) => void
+  spotlightZone: () => string | undefined
+  zonePoint: (label: string) => { x: number, y: number } | undefined
 }
 
 /** Puts the entry screen's switch for a device on or off and waits for it to say so. */
@@ -44,6 +46,28 @@ export async function position(page: Page): Promise<{ x: number, y: number }> {
 
 export async function showToast(page: Page, message: string): Promise<void> {
   await page.evaluate(text => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.toast(text), message)
+}
+
+/** The label of the zone the map is spotlighting (the dimming and the name above it), if any. */
+export async function spotlightZone(page: Page): Promise<string | undefined> {
+  return page.evaluate(() => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.spotlightZone())
+}
+
+/** Puts the mouse over the centre of the zone with this label, once the camera has stopped moving (it follows the avatar after a teleport). */
+export async function hoverZone(page: Page, label: string): Promise<void> {
+  const where = () => page.evaluate(zone => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.zonePoint(zone), label)
+  let point = await where()
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await page.waitForTimeout(100)
+    const next = await where()
+    const settled = point && next && Math.abs(point.x - next.x) < 0.5 && Math.abs(point.y - next.y) < 0.5
+    point = next
+    if (settled)
+      break
+  }
+  if (!point)
+    throw new Error(`no zone labelled "${label}"`)
+  await page.mouse.move(point.x, point.y, { steps: 4 })
 }
 
 export const muteButton = (page: Page) => page.getByRole('button', { name: 'Microphone', exact: true })

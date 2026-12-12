@@ -1,14 +1,14 @@
 import type { PrivateZone, TiledSpaceObject } from '../src/private-zones'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { findOverlappingZones, privateZoneAt, resolvePrivateZones } from '../src/private-zones'
+import { findOverlappingZones, humanizeZoneName, privateZoneAt, resolvePrivateZones } from '../src/private-zones'
 
 describe('resolvePrivateZones', () => {
   it('keeps objects flagged private: true', () => {
     const objects: TiledSpaceObject[] = [
       { id: 12, name: 'desk-01', x: 0, y: 0, width: 100, height: 100, properties: [{ name: 'private', value: true }] },
     ]
-    expect(resolvePrivateZones(objects)).toEqual([{ id: 12, name: 'desk-01', x: 0, y: 0, width: 100, height: 100 }])
+    expect(resolvePrivateZones(objects)).toEqual([{ id: 12, name: 'desk-01', label: 'Desk 1', x: 0, y: 0, width: 100, height: 100 }])
   })
 
   it('drops objects without the private property', () => {
@@ -25,6 +25,40 @@ describe('resolvePrivateZones', () => {
 
   it('returns an empty list for no objects', () => {
     expect(resolvePrivateZones([])).toEqual([])
+  })
+
+  it('takes the label from the label property of the Tiled object (issue #337)', () => {
+    const objects: TiledSpaceObject[] = [
+      { id: 43, name: 'reunion-room', x: 0, y: 0, width: 10, height: 10, properties: [{ name: 'label', value: 'Meeting room' }, { name: 'private', value: true }] },
+    ]
+
+    expect(resolvePrivateZones(objects)[0].label).toBe('Meeting room')
+  })
+
+  it('falls back to a readable version of the name when there is no label, or it is blank or not text', () => {
+    const named = (properties: TiledSpaceObject['properties']): TiledSpaceObject => ({ id: 1, name: 'living room', x: 0, y: 0, width: 10, height: 10, properties })
+
+    expect(resolvePrivateZones([named([{ name: 'private', value: true }])])[0].label).toBe('Living room')
+    expect(resolvePrivateZones([named([{ name: 'private', value: true }, { name: 'label', value: '  ' }])])[0].label).toBe('Living room')
+    expect(resolvePrivateZones([named([{ name: 'private', value: true }, { name: 'label', value: 7 }])])[0].label).toBe('Living room')
+  })
+})
+
+describe('humanizeZoneName', () => {
+  it('spells out an authoring id: separators become spaces, leading zeros go, the first letter is a capital', () => {
+    expect(humanizeZoneName('desk-01')).toBe('Desk 1')
+    expect(humanizeZoneName('reunion-room')).toBe('Reunion room')
+    expect(humanizeZoneName('living room')).toBe('Living room')
+    expect(humanizeZoneName('game_room_10')).toBe('Game room 10')
+  })
+
+  it('leaves a name that is already readable alone', () => {
+    expect(humanizeZoneName('Kitchen')).toBe('Kitchen')
+  })
+
+  it('names a zone with no name at all', () => {
+    expect(humanizeZoneName('')).toBe('Private area')
+    expect(humanizeZoneName('  -- ')).toBe('Private area')
   })
 })
 
@@ -82,6 +116,19 @@ describe('the real map', () => {
 
   it('has private zones to check', () => {
     expect(zones.length).toBeGreaterThan(0)
+  })
+
+  it('names every private zone with a label written in the map, not guessed from its id (issue #337)', () => {
+    const objects = (map.layers.find(layer => layer.name === 'spaces')?.objects ?? []).filter(object => object.properties?.some(property => property.name === 'private' && property.value === true))
+    const unlabelled = objects.filter(object => !object.properties?.some(property => property.name === 'label' && typeof property.value === 'string' && property.value.trim() !== ''))
+
+    expect(unlabelled.map(object => `${object.name} (#${object.id})`)).toEqual([])
+  })
+
+  it('gives no two private zones the same label: the name on the map must tell them apart', () => {
+    const labels = zones.map(zone => zone.label)
+
+    expect(new Set(labels).size).toBe(labels.length)
   })
 
   it('has no two private zones that overlap (privateZoneAt would pick one silently)', () => {

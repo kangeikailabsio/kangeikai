@@ -15,6 +15,10 @@ export interface E2eHook {
   activeRoom: () => 'office' | 'private'
   /** Shows a toast, so a test can check how notices stack without first reaching a state that raises one. */
   toast: (message: string) => void
+  /** The label of the zone the map is spotlighting right now (the dimming and the name above it), if any. */
+  spotlightZone: () => string | undefined
+  /** Where on the page the centre of the zone with this label is, to put the mouse there. */
+  zonePoint: (label: string) => { x: number, y: number } | undefined
 }
 
 declare global {

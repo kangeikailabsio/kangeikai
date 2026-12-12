@@ -7805,6 +7805,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 1"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7822,6 +7827,11 @@
                  "name":"desk-02",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 2"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -7841,6 +7851,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 3"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7858,6 +7873,11 @@
                  "name":"desk-04",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 4"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -7877,6 +7897,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 5"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7894,6 +7919,11 @@
                  "name":"desk-06",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 6"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -7913,6 +7943,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 7"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7930,6 +7965,11 @@
                  "name":"desk-08",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 8"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -7949,6 +7989,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 9"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -7966,6 +8011,11 @@
                  "name":"desk-10",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 10"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -7985,6 +8035,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 11"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8002,6 +8057,11 @@
                  "name":"desk-12",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 12"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -8021,6 +8081,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 13"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8038,6 +8103,11 @@
                  "name":"desk-14",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 14"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -8057,6 +8127,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 15"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8074,6 +8149,11 @@
                  "name":"desk-16",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Desk 16"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -8093,6 +8173,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Reunion room"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8110,6 +8195,11 @@
                  "name":"kitchen",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Kitchen"
+                        },
                         {
                          "name":"private",
                          "type":"bool",
@@ -8129,6 +8219,11 @@
                  "opacity":1,
                  "properties":[
                         {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Living room"
+                        },
+                        {
                          "name":"private",
                          "type":"bool",
                          "value":true
@@ -8146,6 +8241,11 @@
                  "name":"game room",
                  "opacity":1,
                  "properties":[
+                        {
+                         "name":"label",
+                         "type":"string",
+                         "value":"Game room"
+                        },
                         {
                          "name":"private",
                          "type":"bool",

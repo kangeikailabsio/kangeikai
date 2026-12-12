@@ -36,6 +36,7 @@ import { applyPositionCorrection } from '$lib/game/input/position-correction'
 import { queueActiveMapLoad } from '$lib/game/map/active-map'
 import { resolveApproachPoint } from '$lib/game/map/approach-point'
 import { buildPathfindingGrid, findPath } from '$lib/game/map/pathfinding'
+import { HoverDelay, spotlightTarget } from '$lib/game/map/zone-hover'
 import { ZoneSpotlight } from '$lib/game/map/zone-spotlight'
 import { RoomConnection } from '$lib/network/room-connection'
 import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
@@ -375,6 +376,9 @@ export class OfficeScene extends Phaser.Scene {
   /** The `spaces` layer's `private: true` objects, read once in `create()` (issue #151's spotlight needs the same zones `PrivateRoomController` already gets). */
   private privateZones: readonly PrivateZone[] = []
   private zoneSpotlight!: ZoneSpotlight
+  private readonly zoneHoverDelay = new HoverDelay()
+  /** Whether the mouse is over the game canvas: the pointer keeps its last position when it goes onto the HUD, so the position alone says nothing. */
+  private pointerOverCanvas = false
   private readonly callTiles = new CallTiles()
 
   constructor() {
@@ -508,6 +512,8 @@ export class OfficeScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', this.handleKeyDown, this)
     this.input.keyboard?.on('keyup', this.handleKeyUp, this)
     this.input.on('pointerdown', this.handlePointerDown, this)
+    this.input.on('pointermove', this.handlePointerOverCanvas)
+    this.input.on('gameout', this.handlePointerLeftCanvas)
     this.input.on('wheel', this.handleWheel, this)
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleResize, this)
     this.game.events.on(Phaser.Core.Events.BLUR, this.handleBlur, this)
@@ -552,6 +558,8 @@ export class OfficeScene extends Phaser.Scene {
           position: () => ({ x: this.avatar.x, y: this.avatar.y }),
           activeRoom: () => (this.avSession.privateRoom ? 'private' : 'office'),
           toast: message => toastState.show(message),
+          spotlightZone: () => this.zoneSpotlight.targetLabel,
+          zonePoint: label => this.zonePagePoint(label),
         })
       : undefined
 
@@ -564,6 +572,8 @@ export class OfficeScene extends Phaser.Scene {
       this.input.keyboard?.off('keydown', this.handleKeyDown, this)
       this.input.keyboard?.off('keyup', this.handleKeyUp, this)
       this.input.off('pointerdown', this.handlePointerDown, this)
+      this.input.off('pointermove', this.handlePointerOverCanvas)
+      this.input.off('gameout', this.handlePointerLeftCanvas)
       this.input.off('wheel', this.handleWheel, this)
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleResize, this)
       this.game.events.off(Phaser.Core.Events.BLUR, this.handleBlur, this)
@@ -760,9 +770,43 @@ export class OfficeScene extends Phaser.Scene {
    * `avatar.x/y` instead of snapping to it, smoothing the ~50ms-stepped updates into
    * continuous motion (T026).
    */
-  /** The spotlight follows the zone the local avatar is in (issue #151); `ZoneSpotlight` only acts on a change. */
+  /**
+   * The spotlight follows the zone under the mouse once it has settled there (issue #337), else the
+   * zone the local avatar is in (issue #151); `ZoneSpotlight` only acts on a change.
+   */
   private updatePrivateZoneSpotlight(): void {
-    this.zoneSpotlight.setTarget(privateZoneAt(this.privateZones, this.avatar.x, this.avatar.y))
+    const own = privateZoneAt(this.privateZones, this.avatar.x, this.avatar.y)
+    const hovered = this.zoneHoverDelay.update(this.zoneUnderMouse(), this.time.now)
+    this.zoneSpotlight.setTarget(spotlightTarget({ hovered, own }))
+  }
+
+  /** Where on the page the centre of the zone with this label is (end-to-end tests only: a canvas has nothing to find it by). */
+  private zonePagePoint(label: string): { x: number, y: number } | undefined {
+    const zone = this.privateZones.find(candidate => candidate.label === label)
+    if (!zone)
+      return undefined
+    const camera = this.cameras.main
+    const gameX = (zone.x + zone.width / 2 - camera.worldView.x) * camera.zoom
+    const gameY = (zone.y + zone.height / 2 - camera.worldView.y) * camera.zoom
+    const { canvasBounds, displayScale } = this.scale
+    return { x: canvasBounds.x + gameX / displayScale.x, y: canvasBounds.y + gameY / displayScale.y }
+  }
+
+  /** The zone under the mouse, unless an avatar or a game table has the hover, or the office takes no input. */
+  private zoneUnderMouse(): PrivateZone | null {
+    if (!this.pointerOverCanvas || this.officeInputBlocked() || this.hoveredTarget || this.hoveredGameTable())
+      return null
+    const pointer = this.input.activePointer
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
+    return privateZoneAt(this.privateZones, point.x, point.y)
+  }
+
+  private readonly handlePointerOverCanvas = (): void => {
+    this.pointerOverCanvas = true
+  }
+
+  private readonly handlePointerLeftCanvas = (): void => {
+    this.pointerOverCanvas = false
   }
 
   private updateRemoteAvatarViews(deltaSeconds: number): void {

@@ -20,10 +20,28 @@ export interface PrivateZone {
   /** The Tiled object's own `id` — unique and stable, unlike `name` (author-typed, may repeat or be blank). Used as the zone's LiveKit room identity. */
   id: number
   name: string
+  /** What people read on the map (#337): the object's `label` property, else a readable version of `name`. */
+  label: string
   x: number
   y: number
   width: number
   height: number
+}
+
+/**
+ * A zone's name as text for people: separators become spaces, the zeros in front of numbers go and
+ * the first letter is a capital ("desk-01" → "Desk 1", "living room" → "Living room"). The Tiled
+ * names are for whoever draws the map, so the `label` property is the proper way to name a zone;
+ * this is only the fallback for one without it.
+ */
+export function humanizeZoneName(name: string): string {
+  const words = name.replace(/[-_\s]+/g, ' ').trim().replace(/\b0+(\d)/g, '$1')
+  return words === '' ? 'Private area' : words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+function zoneLabel(object: TiledSpaceObject): string {
+  const label = object.properties?.find(property => property.name === 'label')?.value
+  return typeof label === 'string' && label.trim() !== '' ? label.trim() : humanizeZoneName(object.name)
 }
 
 function isPrivate(object: TiledSpaceObject): boolean {
@@ -38,6 +56,7 @@ export function resolvePrivateZones(objects: readonly TiledSpaceObject[]): Priva
   return objects.filter(isPrivate).map(object => ({
     id: object.id,
     name: object.name,
+    label: zoneLabel(object),
     x: object.x ?? 0,
     y: object.y ?? 0,
     width: object.width ?? 0,

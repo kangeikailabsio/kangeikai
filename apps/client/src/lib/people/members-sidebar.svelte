@@ -1,6 +1,7 @@
 <script lang='ts'>
   import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
+  import PresenceFigure from '$lib/ui/presence-figure.svelte'
 
   interface Props {
     open: boolean
@@ -21,7 +22,7 @@
             aria-haspopup='dialog'
             onclick={event => avatarProfileState.open(person.sessionId, event.currentTarget)}
           >
-            <span class='status-dot' class:busy={person.presence === 'busy'} aria-hidden='true'></span>
+            <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />
             <span class='member-name'>{person.isLocal ? 'You' : person.name}</span>
             {#if person.presence === 'busy'}
               <span class='member-presence'>Busy</span>
@@ -97,17 +98,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .status-dot {
-    width: 8px;
-    height: 8px;
-    background: var(--present);
-    flex-shrink: 0;
-  }
-
-  .status-dot.busy {
-    background: var(--busy);
   }
 
   .member-name {

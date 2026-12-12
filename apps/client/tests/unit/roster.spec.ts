@@ -57,6 +57,7 @@ describe('samePerson', () => {
     expect(samePerson(person({}), person({ name: 'Other' }))).toBe(false)
     expect(samePerson(person({}), person({ presence: 'busy' }))).toBe(false)
     expect(samePerson(person({}), person({ spriteType: 'woman' }))).toBe(false)
+    expect(samePerson(person({}), person({ place: 'Kitchen' }))).toBe(false)
     expect(samePerson(person({}), person({ sessionId: 'other' }))).toBe(false)
     expect(samePerson(person({}), person({ characterSelection: { body: 2, eyes: 1, outfit: { style: 1, variant: 1 }, hairstyle: { style: 1, variant: 1 }, accessory: null } }))).toBe(false)
   })

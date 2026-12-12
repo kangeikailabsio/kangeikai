@@ -7,7 +7,7 @@
   import type { ScreenShareQualityTier } from '$lib/av/screen-share-quality'
   import type { Profile } from '$lib/entry/profile-schema'
   import type { ConnectionState, InteractionReceivedPayload, RoomConnection } from '$lib/network/room-connection'
-  import type { AvatarPresence } from '@kangeikai/shared'
+  import type { AvatarPresence, PrivateZone } from '@kangeikai/shared'
   import { goto } from '$app/navigation'
   import { AccountApiError, createAccountApi, describeAccountError } from '$lib/account/account-api'
   import { profileFieldsFromUser, profileUpdateBody } from '$lib/account/account-profile'
@@ -31,7 +31,7 @@
   import { gameSessionState } from '$lib/game/games/game-session-state.svelte'
   import PoolKickModal from '$lib/game/games/pool-kick-modal.svelte'
   import PoolOverlay from '$lib/game/games/pool-overlay.svelte'
-  import { ATTENTION_RECEIVED_EVENT, CONNECTION_QUALITY_CHANGED_EVENT, HELLO_RECEIVED_EVENT, LOCAL_PRESENCE_EVENT, MEDIA_CONTROLS_READY_EVENT, OfficeScene, ROOM_CONNECTION_READY_EVENT, ROOM_JOIN_FAILED_EVENT, ROOM_JOINED_EVENT, SCREEN_SHARE_ENDED_EVENT } from '$lib/game/scenes/office-scene'
+  import { ATTENTION_RECEIVED_EVENT, CONNECTION_QUALITY_CHANGED_EVENT, HELLO_RECEIVED_EVENT, LOCAL_PLACE_EVENT, LOCAL_PRESENCE_EVENT, MEDIA_CONTROLS_READY_EVENT, OfficeScene, ROOM_CONNECTION_READY_EVENT, ROOM_JOIN_FAILED_EVENT, ROOM_JOINED_EVENT, SCREEN_SHARE_ENDED_EVENT, ZONES_READY_EVENT } from '$lib/game/scenes/office-scene'
   import ConnectionStatusBanner from '$lib/network/connection-status-banner.svelte'
   import AvatarProfilePanel from '$lib/people/avatar-profile-panel.svelte'
   import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
@@ -270,6 +270,9 @@
       localPresence = presence
       rosterState.setLocalPresence(presence)
     })
+
+    game.events.on(ZONES_READY_EVENT, (zones: PrivateZone[]) => rosterState.setZones(zones))
+    game.events.on(LOCAL_PLACE_EVENT, (place: string | undefined) => rosterState.setLocalPlace(place))
 
     game.events.on(ROOM_JOINED_EVENT, () => {
       connecting = false

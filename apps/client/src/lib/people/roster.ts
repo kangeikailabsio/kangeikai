@@ -9,6 +9,8 @@ export interface RosterPerson {
   spriteType: AvatarSpriteType
   /** The customised character, when the person made one: the portrait draws it instead of the default sprite. */
   characterSelection?: CharacterSelection
+  /** Where the person is (see `placeOf`); absent while their position is not known. */
+  place?: string
 }
 
 /**
@@ -21,6 +23,7 @@ export function samePerson(a: RosterPerson, b: RosterPerson): boolean {
     && a.presence === b.presence
     && a.isLocal === b.isLocal
     && a.spriteType === b.spriteType
+    && a.place === b.place
     && JSON.stringify(a.characterSelection) === JSON.stringify(b.characterSelection)
 }
 

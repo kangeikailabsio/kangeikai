@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.17.0](https://github.com/kangeikailabsio/kangeikai/compare/v0.16.0...v0.17.0) (2026-12-12)
+
+
+### Features
+
+* **client:** design tokens and the Isotype look on every surface ([#309](https://github.com/kangeikailabsio/kangeikai/issues/309)) ([#323](https://github.com/kangeikailabsio/kangeikai/issues/323)) ([e072346](https://github.com/kangeikailabsio/kangeikai/commit/e0723463bdc953418942a4be1f300550561241b6))
+* **people:** add the isotype block to the top of the People list ([#345](https://github.com/kangeikailabsio/kangeikai/issues/345)) ([#346](https://github.com/kangeikailabsio/kangeikai/issues/346)) ([b956b89](https://github.com/kangeikailabsio/kangeikai/commit/b956b892b0c9534caa4d5a636ee85aa93985c6cf))
+* **people:** draw presence as a pixel figure in the People list ([#339](https://github.com/kangeikailabsio/kangeikai/issues/339)) ([9a3a0a0](https://github.com/kangeikailabsio/kangeikai/commit/9a3a0a024324d4b1896fa02b58a17e665804ce60)), closes [#334](https://github.com/kangeikailabsio/kangeikai/issues/334)
+* **people:** reach a person from the People list with the keyboard ([#326](https://github.com/kangeikailabsio/kangeikai/issues/326)) ([de49592](https://github.com/kangeikailabsio/kangeikai/commit/de49592c1ccc5d5d380fdec6d8634ca99e8f1995)), closes [#311](https://github.com/kangeikailabsio/kangeikai/issues/311)
+* **people:** show each person's portrait in the People list ([#335](https://github.com/kangeikailabsio/kangeikai/issues/335)) ([#340](https://github.com/kangeikailabsio/kangeikai/issues/340)) ([c205b82](https://github.com/kangeikailabsio/kangeikai/commit/c205b828318496594e72046aa34a924023bd12e4))
+* **people:** show where each person is in the People list ([#342](https://github.com/kangeikailabsio/kangeikai/issues/342)) ([#343](https://github.com/kangeikailabsio/kangeikai/issues/343)) ([ea53ae6](https://github.com/kangeikailabsio/kangeikai/commit/ea53ae63aacb021e945833da3748aacb18ea35f0))
+* **room:** greet the person with who is in the office when they arrive ([#341](https://github.com/kangeikailabsio/kangeikai/issues/341)) ([751f24e](https://github.com/kangeikailabsio/kangeikai/commit/751f24eeea26cd9af5c21bb103b52372eaa2a300)), closes [#336](https://github.com/kangeikailabsio/kangeikai/issues/336)
+* **room:** hover a zone to spotlight it and show its name ([#337](https://github.com/kangeikailabsio/kangeikai/issues/337)) ([#338](https://github.com/kangeikailabsio/kangeikai/issues/338)) ([ab2f4db](https://github.com/kangeikailabsio/kangeikai/commit/ab2f4db834822dab7fba508db792c06bedec0d63))
+* **room:** one notification region and visible state on the media toggles ([#310](https://github.com/kangeikailabsio/kangeikai/issues/310)) ([#324](https://github.com/kangeikailabsio/kangeikai/issues/324)) ([2f27191](https://github.com/kangeikailabsio/kangeikai/commit/2f27191b22eddf435ba1928b6233f4849f94454a))
+* **room:** tell small screens the office is for desktop ([#330](https://github.com/kangeikailabsio/kangeikai/issues/330)) ([192dae6](https://github.com/kangeikailabsio/kangeikai/commit/192dae60d66b2bbe9132b18a84dd2b157620ae1b)), closes [#316](https://github.com/kangeikailabsio/kangeikai/issues/316)
+
+
+### Fixes
+
+* **character:** make the character creator a real dialog ([#327](https://github.com/kangeikailabsio/kangeikai/issues/327)) ([b08d887](https://github.com/kangeikailabsio/kangeikai/commit/b08d887c1242c6cd5e2c660de22b49f577c1b66c)), closes [#312](https://github.com/kangeikailabsio/kangeikai/issues/312)
+* **client:** stop boxes from overflowing the viewport ([#308](https://github.com/kangeikailabsio/kangeikai/issues/308)) ([#321](https://github.com/kangeikailabsio/kangeikai/issues/321)) ([2d7a411](https://github.com/kangeikailabsio/kangeikai/commit/2d7a4119e15be1d79cddd85c65213a777d7d420d))
+* **landing:** show a still for the features without a clip ([#329](https://github.com/kangeikailabsio/kangeikai/issues/329)) ([c192853](https://github.com/kangeikailabsio/kangeikai/commit/c1928539b329d2b4bf2fa7aadbbe0bac6aae3258)), closes [#315](https://github.com/kangeikailabsio/kangeikai/issues/315)
+* **room:** keep the media bar on one row and clear of the overlays ([#332](https://github.com/kangeikailabsio/kangeikai/issues/332)) ([c8b1217](https://github.com/kangeikailabsio/kangeikai/commit/c8b121767a4fd4eb7b8f40af54a726e01d1da92a)), closes [#331](https://github.com/kangeikailabsio/kangeikai/issues/331)
+* **room:** make attention respect reduced motion and focus its button ([#328](https://github.com/kangeikailabsio/kangeikai/issues/328)) ([4027322](https://github.com/kangeikailabsio/kangeikai/commit/402732222d9e60b8a74b91b3f111972cecfa5063)), closes [#313](https://github.com/kangeikailabsio/kangeikai/issues/313)
+
 ## [0.16.0](https://github.com/kangeikailabsio/kangeikai/compare/v0.15.0...v0.16.0) (2026-11-24)
 
 

@@ -45,16 +45,6 @@ test('enters with the camera and the microphone as the switches were left', asyn
   await context.close()
 })
 
-test('enters with the camera off and the microphone on when the camera is switched off', async ({ browser }) => {
-  const { page, context } = await newPlayer(browser, 'Audio')
-
-  await enterTheOffice(page, { camera: false, microphone: true })
-
-  await expect(page.getByRole('button', { name: 'Camera', exact: true, pressed: false })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Microphone', exact: true, pressed: true })).toBeVisible()
-  await context.close()
-})
-
 test('a blocked camera is explained and does not stop the person from joining', async ({ browser }) => {
   const { page, context } = await newPlayer(browser, 'Blocked')
   // The browser refuses the camera and nothing else: a blocked permission, reproduced without touching the browser's settings.

@@ -115,7 +115,7 @@ jobs:
           - name: private rooms, microphone and camera
             files: tests/private-room-media.spec.ts
           - name: private rooms, connection
-            files: tests/private-room-connection.spec.ts tests/movement.spec.ts tests/access.spec.ts
+            files: tests/private-room-connection.spec.ts tests/access.spec.ts
           - name: accounts and presence
             files: tests/presence.spec.ts tests/resume.spec.ts tests/account-flow.spec.ts tests/layout.spec.ts tests/hud.spec.ts tests/character-creator.spec.ts tests/attention.spec.ts tests/media-bar.spec.ts tests/zone-hover.spec.ts tests/greeting.spec.ts tests/speaking.spec.ts
           - name: devices

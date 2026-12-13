@@ -2,10 +2,13 @@ import { expect, test } from '@playwright/test'
 import { newPlayer } from '../support/accounts'
 import { enterTheOffice } from '../support/game'
 
-test('the first person in is told so, and the next one is told how many are there', async ({ browser }) => {
+test('the first person in is told so until it goes away, and the next one is told how many are there', async ({ browser }) => {
   const first = await newPlayer(browser, 'GreetFirst')
   await enterTheOffice(first.page)
-  await expect(first.page.getByRole('status').filter({ hasText: 'Welcome back, GreetFirst. You\'re the first one in.' })).toBeVisible()
+  const firstGreeting = first.page.getByRole('status').filter({ hasText: 'Welcome back, GreetFirst. You\'re the first one in.' })
+  await expect(firstGreeting).toBeVisible()
+  // It goes away by itself.
+  await expect(firstGreeting).toBeHidden({ timeout: 10_000 })
 
   const second = await newPlayer(browser, 'GreetSecond')
   await enterTheOffice(second.page)
@@ -18,16 +21,6 @@ test('the first person in is told so, and the next one is told how many are ther
 
   await first.context.close()
   await second.context.close()
-})
-
-test('the greeting goes away by itself', async ({ browser }) => {
-  const { page, context } = await newPlayer(browser, 'GreetFade')
-  await enterTheOffice(page)
-  const greeting = page.getByRole('status').filter({ hasText: 'Welcome back, GreetFade.' })
-
-  await expect(greeting).toBeVisible()
-  await expect(greeting).toBeHidden({ timeout: 10_000 })
-  await context.close()
 })
 
 test('someone who arrives busy is not greeted', async ({ browser }) => {

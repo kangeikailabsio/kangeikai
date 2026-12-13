@@ -19,19 +19,18 @@ async function barBox(page: Page): Promise<{ top: number, height: number }> {
   return { top: box.y, height: box.height }
 }
 
-for (const width of [1280, 900]) {
-  test(`at ${width}px the media bar keeps one row of buttons`, async ({ browser }) => {
-    const { page, context } = await newPlayer(browser, 'BarRow')
+test('the media bar keeps one row of buttons at 1280 and at 900px', async ({ browser }) => {
+  const { page, context } = await newPlayer(browser, 'BarRow')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await enterTheOffice(page)
+
+  for (const width of [1280, 900]) {
     await page.setViewportSize({ width, height: 720 })
-    await enterTheOffice(page)
-
-    const { height } = await barBox(page)
-
     // One row is about 55px; a wrapped label makes it about 76px.
-    expect(height).toBeLessThan(64)
-    await context.close()
-  })
-}
+    await expect.poll(async () => (await barBox(page)).height, { message: `at ${width}px` }).toBeLessThan(64)
+  }
+  await context.close()
+})
 
 test('the pool window ends above the media bar', async ({ browser }) => {
   const { page, context } = await newPlayer(browser, 'BarPool')

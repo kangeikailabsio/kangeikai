@@ -40,7 +40,7 @@ chat. See `docs/mvp-plan.md` for the product plan.
 - **Testing**: Vitest for pure/deterministic logic (e.g. movement/collision math). Playwright
   (`e2e/`, Chromium only) for behavior that needs the real app with several people at once —
   assert on the DOM and visible state, never on canvas pixels; `pnpm test:e2e` after
-  `pnpm dev:infra`. No automated canvas-rendering assertions: validate how the map looks manually
+  `pnpm dev:infra`. `docs/workflows/ci.md` says when a test is e2e and when it is not. No automated canvas-rendering assertions: validate how the map looks manually
   in a browser.
   Tests that need PostgreSQL use Testcontainers (`@testcontainers/postgresql`): a throwaway
   container per test file, tables truncated between tests, nothing but Docker required. Never

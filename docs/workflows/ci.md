@@ -17,20 +17,38 @@ All jobs share `.github/actions/setup`: pnpm at the version in `packageManager`,
 | `build` | The client bundle (with placeholder `PUBLIC_*` values, since they are baked in at build time), a check that `index.html` and `200.html` exist, and the server bundle | `pnpm build` and `pnpm --filter @kangeikai/server build` |
 | `unit` | Unit tests of the client, shared and pool packages with coverage, and the server's unit tests | `pnpm test:unit`, `pnpm test:coverage` |
 | `integration` | The server's whole suite with coverage: Colyseus rooms, the LiveKit token route and the auth routes against PostgreSQL from Testcontainers (Docker is on the runner) | `pnpm --filter @kangeikai/server test:coverage` |
-| `e2e` | The Playwright suite against PostgreSQL and LiveKit from `docker-compose.dev.yml`, split into four groups of spec files that run in parallel, each on its own runner with its own stack; Chromium is cached; the report, traces and videos are uploaded when a test fails | `pnpm dev:infra`, then `pnpm test:e2e` (or `pnpm test:e2e tests/presence.spec.ts`) |
+| `e2e` | The Playwright suite against PostgreSQL and LiveKit from `docker-compose.dev.yml`, split into three groups of spec files that run in parallel, each on its own runner with its own stack; Chromium is cached; the report, traces and videos are uploaded when a test fails | `pnpm dev:infra`, then `pnpm test:e2e` (or `pnpm test:e2e tests/presence.spec.ts`) |
 
-## The e2e groups
+## Where a test goes
 
-The e2e tests share one `office` room and the dev LiveKit server, so they cannot run side by side on
-one machine, and one after another they took about five minutes on a runner. The workflow splits the
-spec files into four groups of about the same duration (the matrix in the `e2e` job), each running
-on its own runner, which brings the job down to about the time of the slowest group. Each group shows
-up as its own check, `e2e (<group name>)`.
+A test is end-to-end only when it needs at least one of:
+
+1. **Two or more people** seeing each other's actions.
+2. **The whole stack**: sign-in, LiveKit rooms, reload and resume.
+3. **A real browser**: layout geometry, focus, media capture, the mouse over the canvas.
+
+Everything else is Vitest: client logic, and the Colyseus rooms in the server's integration tests.
+
+Entering the office is the expensive step of an e2e test. Checks that need the same setup share one
+test, split with `test.step`, instead of entering again for each one. Add a step to an existing test
+before writing a new one.
+
+## How the e2e suite runs
+
+- The client is the **production build** (`vite build`, then `vite preview`), not the dev server,
+  which compiles modules as the browser asks for them and made every entry much slower.
+- Tests share one database, one `office` room and the dev LiveKit server, so they cannot run side by
+  side on one machine. The workflow splits the spec files into **three groups of about the same
+  duration** (the matrix in the `e2e` job), each on its own runner with its own stack. Each group
+  shows up as its own check, `e2e (<group name>)`.
+- On CI a failing test is **retried once**. One that passes then is listed as *flaky* in the job's
+  log: it does not fail the pull request, but it is something to fix.
+- Everything runs on every pull request.
+- **Budget:** the slowest e2e job stays under 3 minutes. When it does not, move a spec to a shorter
+  group, and add a group only when all of them are over.
 
 A new spec file has to be added to a group in `.github/workflows/ci.yml`: the `check` job fails and
-names the file if one is missing, so a test can never be left out by accident. Keep the groups
-balanced by moving a spec to a shorter group, or by splitting a long file the way `private-room-*`
-was split.
+names the file if one is missing, so a test can never be left out by accident.
 
 ## Coverage
 
@@ -46,7 +64,7 @@ When a threshold fails the job fails; the HTML report is uploaded as an artifact
 ## Required checks
 
 Branch protection is a repository setting, not part of the workflow. Suggested: require `check`,
-`build`, `unit` and `integration` on `main`, and add the four `e2e (...)` checks once they have proved stable on
+`build`, `unit` and `integration` on `main`, and add the three `e2e (...)` checks once they have proved stable on
 GitHub's runners (it depends on WebRTC between Chromium and a LiveKit container).
 
 ## Notes

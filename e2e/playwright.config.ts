@@ -47,16 +47,18 @@ export default defineConfig({
         E2E_ALLOW_TELEPORT: process.env.E2E_VALIDATE_MOVEMENT === 'true' ? 'false' : 'true',
       },
     },
+    // The production build, not the dev server: the dev server compiles modules as the browser asks for
+    // them, which made every entry into the office much slower (issue #348).
     {
-      command: `pnpm --filter @kangeikai/client exec vite dev --port ${CLIENT_PORT} --strictPort`,
+      command: `pnpm --filter @kangeikai/client exec vite build && pnpm --filter @kangeikai/client exec vite preview --port ${CLIENT_PORT} --strictPort`,
       url: CLIENT_URL,
-      timeout: 90_000,
+      timeout: 180_000,
       reuseExistingServer: false,
       env: {
         PUBLIC_AUTH_URL: SERVER_URL,
         PUBLIC_COLYSEUS_URL: `ws://localhost:${SERVER_PORT}`,
         PUBLIC_LIVEKIT_TOKEN_ENDPOINT: `${SERVER_URL}/livekit-token`,
-        // Turns on the test hook (`window.__kangeikaiE2E`); a production build leaves it out.
+        // Turns on the test hook (`window.__kangeikaiE2E`); a build without it leaves the hook out.
         VITE_E2E: 'true',
       },
     },

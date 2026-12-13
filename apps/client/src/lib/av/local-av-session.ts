@@ -10,6 +10,7 @@ import { MediaControls } from './media-controls'
 import { PrivateRoomController } from './private-room-controller'
 import { ProximityAudioController } from './proximity-audio-controller'
 import { isBusyBlockedByScreenShare } from './screen-share-busy-guard'
+import { SpeechMonitor } from './speech-monitor'
 
 /** What the session tells its owner (the scene turns these into its own events and toasts). */
 export interface LocalAvSessionEvents {
@@ -27,6 +28,8 @@ export interface LocalAvSessionEvents {
   onPrivateRoomConnect: () => void
   /** The microphone or camera in use stopped by itself: the device was unplugged or its permission revoked (issue #300). */
   onDeviceLost: (kind: 'microphone' | 'camera') => void
+  /** The local person started or stopped speaking, in whichever room they are in (issue #185). */
+  onSpeakingChanged: (speaking: boolean) => void
 }
 
 export interface LocalAvSessionOptions {
@@ -62,6 +65,7 @@ export interface LocalAvSessionOptions {
 export class LocalAvSession {
   private readonly office: ProximityAudioController
   private readonly privateRooms: PrivateRoomController
+  private readonly speech: SpeechMonitor
   private mediaControls: MediaControls | undefined
   private privateRoomInternal: Room | null = null
   private mediaConnectingInternal = false
@@ -86,6 +90,7 @@ export class LocalAvSession {
   constructor(private readonly options: LocalAvSessionOptions) {
     this.office = options.office ?? new ProximityAudioController()
     this.privateRooms = options.privateRooms ?? new PrivateRoomController()
+    this.speech = new SpeechMonitor(speaking => options.events.onSpeakingChanged(speaking))
   }
 
   /** The one `MediaControls` of the session, once the first room's media is up. */
@@ -186,6 +191,7 @@ export class LocalAvSession {
 
   /** Leaves every LiveKit room. */
   disconnect(): void {
+    this.speech.follow(null)
     this.stopWatchingDevices?.()
     this.stopWatchingDevices = undefined
     void this.office.disconnect()
@@ -247,6 +253,7 @@ export class LocalAvSession {
     // Before the first publish starts: the next switch reads the person's intent from here, and a
     // publish still in flight must not make it look like the microphone or camera is off (#239).
     next.declareIntent({ microphoneEnabled: micEnabled, cameraEnabled })
+    this.speech.follow(room)
     let screenShareHandoffFailed = false
     const presence = this.options.getPresence()
     if (presence === 'busy') {

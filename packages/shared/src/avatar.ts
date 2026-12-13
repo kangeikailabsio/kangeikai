@@ -21,6 +21,8 @@ export interface AvatarState {
   motionState: AvatarMotionState
   spriteType: AvatarSpriteType
   presence: AvatarPresence
+  /** Speaking right now (issue #185): what draws the bubble above the avatar, in any room. */
+  speaking?: boolean
   /**
    * Set only at join time (issue #171) — never re-sent on `updateState`, so mid-session avatar
    * re-edits don't propagate live (deliberately out of scope). `undefined` for a guest with no

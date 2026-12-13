@@ -11,6 +11,8 @@ export class AvatarSchema extends Schema {
   @type('string') motionState: AvatarMotionState = 'idle'
   @type('string') spriteType: AvatarSpriteType = 'man'
   @type('string') presence: AvatarPresence = 'available'
+  /** Reported by the client from its own LiveKit room (issue #185): only the fact, never the sound. */
+  @type('boolean') speaking = false
   /**
    * JSON-encoded `CharacterSelection` (issue #171), empty string for none — Colyseus schemas
    * don't need a dedicated nested type for something this small and join-time-only; the client

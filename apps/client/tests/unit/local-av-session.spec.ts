@@ -4,7 +4,7 @@ import { fetchLiveKitToken } from '$lib/av/livekit-token-client'
 import { LocalAvSession } from '$lib/av/local-av-session'
 import { PrivateRoomController } from '$lib/av/private-room-controller'
 import { ProximityAudioController } from '$lib/av/proximity-audio-controller'
-import { ParticipantEvent, Track } from 'livekit-client'
+import { ParticipantEvent, RoomEvent, Track } from 'livekit-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** Everything the scenarios want to see in order: the sequence across rooms is the point. */
@@ -75,7 +75,18 @@ function fakeParticipant(name: string) {
 
 function fakeRoom(name: string) {
   const localParticipant = fakeParticipant(name)
+  const listeners = new Map<string, Set<() => void>>()
   const room = {
+    on: vi.fn((event: string, listener: () => void) => {
+      listeners.set(event, (listeners.get(event) ?? new Set()).add(listener))
+    }),
+    off: vi.fn((event: string, listener: () => void) => {
+      listeners.get(event)?.delete(listener)
+    }),
+    emit(event: string) {
+      for (const listener of listeners.get(event) ?? [])
+        listener()
+    },
     options: {},
     remoteParticipants: new Map<string, unknown>(),
     localParticipant,
@@ -108,6 +119,7 @@ function setup(options: { presence?: 'available' | 'busy', onPrivateRoomBuilt?: 
     onScreenShareHandoffFailed: vi.fn(),
     onPrivateRoomConnect: vi.fn(),
     onDeviceLost: vi.fn(),
+    onSpeakingChanged: vi.fn(),
   }
   const state = { presence: options.presence ?? 'available' as 'available' | 'busy' }
   const flushPosition = vi.fn(() => {
@@ -193,6 +205,21 @@ describe('localAvSession joining the office', () => {
 
     expect(officeRoom.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(true)
     expect(officeRoom.localParticipant.setCameraEnabled).toHaveBeenLastCalledWith(true)
+  })
+})
+
+describe('localAvSession speaking (issue #185)', () => {
+  it('reports speech in the room the person is in, and silence once they leave', async () => {
+    const { session, officeRoom, events } = setup()
+    session.connect({ microphoneEnabled: true, cameraEnabled: false })
+    await settle()
+
+    Object.assign(officeRoom.localParticipant, { isSpeaking: true, isMicrophoneEnabled: true })
+    officeRoom.emit(RoomEvent.ActiveSpeakersChanged)
+    expect(events.onSpeakingChanged).toHaveBeenLastCalledWith(true)
+
+    session.disconnect()
+    expect(events.onSpeakingChanged).toHaveBeenLastCalledWith(false)
   })
 })
 

@@ -19,6 +19,8 @@ export interface E2eHook {
   spotlightZone: () => string | undefined
   /** The name shown above a zone right now, if any (not for the zone the avatar is in). */
   zoneName: () => string | undefined
+  /** The names of the people whose avatar shows a speech bubble right now. */
+  speakingNames: () => string[]
   /** Where on the page the centre of the zone with this label is, to put the mouse there. */
   zonePoint: (label: string) => { x: number, y: number } | undefined
 }

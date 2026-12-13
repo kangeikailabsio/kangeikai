@@ -93,6 +93,18 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
       }
 
       avatar.presence = payload.presence
+      if (payload.presence === 'busy')
+        avatar.speaking = false
+    })
+
+    this.onClientMessage('setSpeaking', (client, payload) => {
+      const avatar = this.state.players.get(client.sessionId)
+      if (!avatar) {
+        return
+      }
+
+      // A busy person publishes nothing, so there is nothing of theirs to be speaking.
+      avatar.speaking = payload.speaking && avatar.presence !== 'busy'
     })
 
     /**

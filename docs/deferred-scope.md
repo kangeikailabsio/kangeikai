@@ -366,3 +366,10 @@ endereçado, remova-o daqui (a issue/PR que o resolve passa a ser a fonte de ver
   compacta, andar tocando na tela, abrir o perfil sem hover) e o ajuste do tamanho da janela com a sala
   aberta (uma vez dentro, redimensionar não tira a pessoa de lá). Para uma tela estreita no computador, o
   aviso some ao alargar a janela.
+
+- **Balão de fala: só em cima do avatar** — [#185](https://github.com/kangeikailabsio/kangeikai/issues/185):
+  quem está falando ganha um balão no mapa, em qualquer sala (o cliente avisa o servidor por `setSpeaking`,
+  a partir do `isSpeaking` do LiveKit). Ficaram de fora: um indicador na borda da tela para quem fala fora
+  da área visível, e marcar quem fala na lista de People e no bloco isotype (os blocos de vídeo já têm a
+  borda de quem fala). O servidor confia no que o cliente diz, como no Busy: um cliente modificado pode
+  acender o próprio balão sem falar, o que não expõe áudio de ninguém.

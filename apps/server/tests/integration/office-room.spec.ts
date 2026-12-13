@@ -219,6 +219,25 @@ describe('officeRoom', () => {
     expect(clientB.state.players.get(clientB.sessionId)?.presence).toBe('available')
   })
 
+  it('passes on who is speaking, and busy ends it and refuses it (issue #185)', async () => {
+    const room = await colyseus.createRoom('office', {})
+    const clientA = await colyseus.connectTo(room, joinAs('Alice', 'man'))
+    const clientB = await colyseus.connectTo(room, joinAs('Bob', 'woman'))
+    const speakingA = () => clientB.state.players?.get(clientA.sessionId)?.speaking
+
+    clientA.send('setSpeaking', { speaking: true })
+    await waitFor(clientB, () => speakingA() === true)
+    expect(clientB.state.players.get(clientB.sessionId)?.speaking).toBe(false)
+
+    clientA.send('setPresence', { presence: 'busy' })
+    await waitFor(clientB, () => speakingA() === false)
+
+    clientA.send('setSpeaking', { speaking: true })
+    clientA.send('setPresence', { presence: 'available' })
+    await waitFor(clientB, () => clientB.state.players.get(clientA.sessionId)?.presence === 'available')
+    expect(speakingA()).toBe(false)
+  })
+
   it('ignores updateState at spawn while presence is busy', async () => {
     const room = await colyseus.createRoom('office', joinAs('Alice', 'man'))
     const clientA = await colyseus.connectTo(room, joinAs('Alice', 'man'))

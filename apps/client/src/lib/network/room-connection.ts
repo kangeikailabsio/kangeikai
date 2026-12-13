@@ -40,6 +40,7 @@ interface AvatarSchemaLike {
   motionState: AvatarMotionState
   spriteType: AvatarSpriteType
   presence: AvatarPresence
+  speaking: boolean
   characterSelection: string
 }
 
@@ -80,6 +81,7 @@ function toAvatarSnapshot(avatar: AvatarSchemaLike): AvatarState {
     motionState: avatar.motionState,
     spriteType: avatar.spriteType,
     presence: avatar.presence,
+    speaking: avatar.speaking,
     characterSelection: parseCharacterSelection(avatar.characterSelection),
   }
 }
@@ -123,6 +125,7 @@ export class RoomConnection {
   private readonly stateSender = new PendingUpdateStateSender(payload => this.room && sendToServer(this.room, 'updateState', payload))
   private proof: string | undefined
   private spawn: Position | undefined
+  private speaking = false
 
   constructor(serverUrl: string = DEFAULT_SERVER_URL) {
     this.client = new Client(serverUrl)
@@ -197,7 +200,11 @@ export class RoomConnection {
       listenToPoolEvents(room, event => this.poolListeners.forEach(listener => listener(event)))
       room.onLeave(code => this.emitConnectionState(code === CLOSE_CODE_SESSION_REPLACED ? 'replaced' : 'disconnected'))
       room.onDrop(() => this.emitConnectionState('connecting'))
-      room.onReconnect(() => this.emitConnectionState('connected'))
+      room.onReconnect(() => {
+        this.emitConnectionState('connected')
+        // A change sent while the connection was down was lost.
+        this.sendSpeaking(this.speaking)
+      })
       this.bindRemoteAvatarEvents(room)
       this.bindInteractionEvents(room)
       // Same tick as the join, like the session proof: registered before anything can be missed.
@@ -265,6 +272,13 @@ export class RoomConnection {
    */
   flushPendingState(): void {
     this.stateSender.flushPending()
+  }
+
+  /** Tells the others whether this person is speaking (issue #185); kept to say again after a reconnect. */
+  sendSpeaking(speaking: boolean): void {
+    this.speaking = speaking
+    if (this.room)
+      sendToServer(this.room, 'setSpeaking', { speaking })
   }
 
   sendPresence(presence: AvatarPresence): void {

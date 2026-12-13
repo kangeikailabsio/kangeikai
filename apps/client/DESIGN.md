@@ -339,6 +339,11 @@ spotlit by hover (`lib/game/map/zone-spotlight.ts`; not written for the zone the
 Phaser canvas text: white Arial, 11px, on a dark plate. They are outside this system for now, since
 a canvas does not read the CSS tokens. Moving them to Jost and the ink ramp is *Planned*.
 
+While someone is speaking, a **speech bubble** takes the nameplate's place (#185): white with a
+2px dark edge, stepped corners, a two-step tail and three dots, drawn in whole pixels inside the
+nameplate's container. The name is hidden while it shows, so there is only ever one thing over a
+head. It is not animated: it shows while the person speaks and leaves half a second after.
+
 ### Planned
 - **Idle figure:** Idle Grey, outline only. There is no idle state yet, so only the figure's
   available and busy forms exist.

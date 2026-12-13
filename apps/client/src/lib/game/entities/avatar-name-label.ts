@@ -12,16 +12,27 @@ const LABEL_DEPTH = 10_000
 const LABEL_BUSY_DOT_COLOR = 0xEF4444
 const LABEL_BUSY_DOT_RADIUS = 3
 const LABEL_BUSY_DOT_GAP = 5
-// The speech bubble (issue #185), in pixel steps above the pill; its bottom tip stays clear of it.
+// The speech bubble (issue #185) takes the pill's place; the dark edge keeps it off a light floor.
 const BUBBLE_COLOR = 0xFFFFFF
-const BUBBLE_DOT_COLOR = 0x111827
-const BUBBLE_TOP = -33
+const BUBBLE_INK_COLOR = 0x111827
+const BUBBLE_EDGE = 2
+// The body in two crossed rectangles (stepped corners), then two tail steps down to where the
+// pill's arrow points. Each is [x, y, width, height].
+const BUBBLE_SHAPE = [
+  [-14, -16, 28, 24],
+  [-18, -12, 36, 16],
+  [-6, 8, 12, 4],
+  [-2, 12, 4, 4],
+] as const
+const BUBBLE_DOT_SIZE = 4
+const BUBBLE_DOT_XS = [-10, -2, 6]
+const BUBBLE_DOT_Y = -6
 
 /**
  * Persistent identity label anchored above an avatar. Keeping the visual composition in a
  * container lets the busy indicator sit alongside the name: a red dot drawn into the same
- * `Graphics` as the pill, so presence changes never create or destroy game objects. The speech
- * bubble lives in the same container, so it follows, stacks and goes away with the name.
+ * `Graphics` as the pill, so presence changes never create or destroy game objects. While the
+ * person speaks, a speech bubble in the same container shows instead of the pill and the name.
  */
 export class AvatarNameLabel {
   private readonly container: Phaser.GameObjects.Container
@@ -55,6 +66,8 @@ export class AvatarNameLabel {
 
   setSpeaking(speaking: boolean): void {
     this.bubble.setVisible(speaking)
+    this.background.setVisible(!speaking)
+    this.name.setVisible(!speaking)
   }
 
   setPresence(presence: AvatarPresence): void {
@@ -96,18 +109,17 @@ export class AvatarNameLabel {
     }
   }
 
-  /** A white box with stepped corners, a two-step tail and three dots, all in whole pixels. */
+  /** A white bubble with stepped corners, a two-step tail and three dots, all in whole pixels. */
   private drawBubble(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
-    const top = BUBBLE_TOP
-    const bubble = scene.add.graphics()
-      .fillStyle(BUBBLE_COLOR)
-      .fillRect(-9, top, 18, 12)
-      .fillRect(-11, top + 2, 22, 8)
-      .fillRect(-3, top + 12, 6, 2)
-      .fillRect(-1, top + 14, 2, 2)
-      .fillStyle(BUBBLE_DOT_COLOR)
-    for (const x of [-6, -1, 4])
-      bubble.fillRect(x, top + 5, 2, 2)
+    const bubble = scene.add.graphics().fillStyle(BUBBLE_INK_COLOR)
+    for (const [x, y, width, height] of BUBBLE_SHAPE)
+      bubble.fillRect(x - BUBBLE_EDGE, y - BUBBLE_EDGE, width + BUBBLE_EDGE * 2, height + BUBBLE_EDGE * 2)
+    bubble.fillStyle(BUBBLE_COLOR)
+    for (const [x, y, width, height] of BUBBLE_SHAPE)
+      bubble.fillRect(x, y, width, height)
+    bubble.fillStyle(BUBBLE_INK_COLOR)
+    for (const x of BUBBLE_DOT_XS)
+      bubble.fillRect(x, BUBBLE_DOT_Y, BUBBLE_DOT_SIZE, BUBBLE_DOT_SIZE)
     return bubble
   }
 

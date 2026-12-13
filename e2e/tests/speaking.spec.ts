@@ -1,8 +1,15 @@
 import { expect, test } from '@playwright/test'
 import { newPlayer } from '../support/accounts'
+import { fakeVoiceFile } from '../support/fake-voice'
 import { enterTheOffice, muteButton, speakingNames, teleport, waitForRoom } from '../support/game'
 
-// Chromium's fake microphone beeps, which LiveKit's active-speaker detection hears as speech.
+// The fake microphone plays a continuous voice-like sound, so LiveKit's speaker detection hears it.
+test.use({
+  launchOptions: {
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${fakeVoiceFile()}`],
+  },
+})
+
 test('a person speaking has a bubble the others see, until they mute', async ({ browser }) => {
   const ana = await newPlayer(browser, 'SpeakAna')
   const bruno = await newPlayer(browser, 'SpeakBruno')

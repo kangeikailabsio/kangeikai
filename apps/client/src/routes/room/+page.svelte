@@ -40,6 +40,8 @@
   import { followState } from '$lib/people/follow-state.svelte'
   import MembersSidebar from '$lib/people/members-sidebar.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
+  import EmojiPickerDialog from '$lib/reactions/emoji-picker-dialog.svelte'
+  import { reactionUiState } from '$lib/reactions/reaction-ui-state.svelte'
   import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
   import AttentionModal from '$lib/ui/attention-modal.svelte'
   import { isDesktopNow } from '$lib/ui/desktop-only'
@@ -458,6 +460,17 @@
     const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
     officeScene?.sendAttention(sessionId)
   }
+
+  function reactWithEmoji(codepoint: string): void {
+    const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
+    officeScene?.reactWithEmoji(codepoint)
+  }
+
+  $effect(() => {
+    if (localPresence === 'busy' && reactionUiState.pickerOpen) {
+      reactionUiState.closePicker()
+    }
+  })
 </script>
 
 <svelte:head>
@@ -582,6 +595,12 @@
         audioSelected={screenShareAudioChoice}
         onConfirm={confirmScreenShareQuality}
         onCancel={cancelScreenShareQuality}
+      />
+    {/if}
+    {#if reactionUiState.pickerOpen && localPresence !== 'busy'}
+      <EmojiPickerDialog
+        onReact={reactWithEmoji}
+        onClose={() => reactionUiState.closePicker()}
       />
     {/if}
   {/if}

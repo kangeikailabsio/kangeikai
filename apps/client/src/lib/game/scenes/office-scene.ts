@@ -686,6 +686,11 @@ export class OfficeScene extends Phaser.Scene {
     toastState.show('Attention sent')
   }
 
+  /** Triggers an ephemeral emoji reaction from the UI tray or picker, respecting busy/cooldown. */
+  reactWithEmoji(codepoint: string): void {
+    this.triggerLocalReaction(codepoint)
+  }
+
   /**
    * `'hello'` (#157) surfaces immediately. `'attention'` (#158) shakes the camera first and only
    * emits once the shake finishes (`SHAKE_COMPLETE`, `once` not `on` — a single shake per

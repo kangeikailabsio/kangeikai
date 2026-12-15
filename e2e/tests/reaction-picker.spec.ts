@@ -20,7 +20,7 @@ test('reaction picker lazy-loads catalog, searches, dispatches immediately, bloc
   expect(requestedUrls.some(url => url.includes('compact'))).toBe(false)
 
   // Open via React -> More reactions (+).
-  await ana.page.getByRole('button', { name: 'React' }).click()
+  await ana.page.getByRole('button', { name: 'React', exact: true }).click()
   await ana.page.getByRole('group', { name: 'Emoji reactions' }).getByRole('button', { name: 'More reactions' }).click()
 
   const dialog = ana.page.getByRole('dialog', { name: 'Emoji reactions picker' })
@@ -37,7 +37,7 @@ test('reaction picker lazy-loads catalog, searches, dispatches immediately, bloc
   // Search for "heart" and verify local Twemoji SVG URLs + no cross-origin requests.
   await searchInput.fill('heart')
   const resultsRegion = dialog.getByRole('region', { name: 'Emoji results' })
-  const redHeartButton = resultsRegion.getByRole('button', { name: 'red heart' })
+  const redHeartButton = resultsRegion.getByRole('button', { name: 'red heart', exact: true })
   await expect(redHeartButton).toBeVisible()
   const imgSrc = await redHeartButton.locator('img').getAttribute('src')
   expect(imgSrc).toMatch(/^\/emojis\/[0-9a-f-]+\.svg$/)
@@ -59,13 +59,13 @@ test('reaction picker lazy-loads catalog, searches, dispatches immediately, bloc
   }
 
   // Reopen and close via Escape and backdrop click.
-  await ana.page.getByRole('button', { name: 'React' }).click()
+  await ana.page.getByRole('button', { name: 'React', exact: true }).click()
   await ana.page.getByRole('group', { name: 'Emoji reactions' }).getByRole('button', { name: 'More reactions' }).click()
   await expect(dialog).toBeVisible()
   await ana.page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 
-  await ana.page.getByRole('button', { name: 'React' }).click()
+  await ana.page.getByRole('button', { name: 'React', exact: true }).click()
   await ana.page.getByRole('group', { name: 'Emoji reactions' }).getByRole('button', { name: 'More reactions' }).click()
   await expect(dialog).toBeVisible()
   await ana.page.mouse.click(5, 5)
@@ -79,7 +79,7 @@ test('favorite slots can be replaced, removed, restored, persist across reload, 
   const { page, context } = await newPlayer(browser, 'PickerFavs')
   await enterTheOffice(page, { microphone: false })
 
-  const reactButton = page.getByRole('button', { name: 'React' })
+  const reactButton = page.getByRole('button', { name: 'React', exact: true })
   const tray = page.getByRole('group', { name: 'Emoji reactions' })
   const dialog = page.getByRole('dialog', { name: 'Emoji reactions picker' })
 
@@ -90,7 +90,7 @@ test('favorite slots can be replaced, removed, restored, persist across reload, 
   // Replace slot 1 with grinning face (1f600) and remove slot 3.
   await dialog.getByRole('button', { name: 'Replace favorite slot 1' }).click()
   await dialog.getByRole('searchbox', { name: 'Search emojis' }).fill('grinning face')
-  await dialog.getByRole('region', { name: 'Emoji results' }).getByRole('button', { name: 'grinning face' }).click()
+  await dialog.getByRole('region', { name: 'Emoji results' }).getByRole('button', { name: 'grinning face', exact: true }).click()
   await expect(dialog).toBeVisible()
 
   await dialog.getByRole('button', { name: 'Remove favorite slot 3' }).click()

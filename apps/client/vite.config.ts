@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vitest/config'
 import fs from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -8,33 +9,42 @@ import { defineConfig } from 'vitest/config'
 
 const EMOJI_SVG_REQUEST_RE = /^\/([0-9a-f]+(?:-[0-9a-f]+)*\.svg)(?:\?.*)?$/
 
+function createEmojiSvgMiddleware(svgDir: string) {
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const match = req.url?.match(EMOJI_SVG_REQUEST_RE)
+    if (!match) {
+      next()
+      return
+    }
+    const filePath = path.join(svgDir, match[1])
+    fs.readFile(filePath)
+      .then((content) => {
+        res.setHeader('Content-Type', 'image/svg+xml')
+        res.setHeader('Cache-Control', 'public, max-age=3600')
+        res.end(content)
+      })
+      .catch(() => next())
+  }
+}
+
 /**
- * Serves `@twemoji/svg` assets at `/emojis/<codepoint>.svg` in `vite dev` and copies them into
- * `build/emojis/` after `@sveltejs/adapter-static` finishes writing the static bundle.
+ * Serves `@twemoji/svg` assets at `/emojis/<codepoint>.svg` in `vite dev` and `vite preview`,
+ * and copies them into `build/emojis/` after `@sveltejs/adapter-static` finishes writing the
+ * static bundle.
  */
 function twemojiSvgPlugin(): Plugin {
   const require = createRequire(import.meta.url)
   const svgDir = path.dirname(require.resolve('@twemoji/svg/package.json'))
   const buildDir = path.resolve(import.meta.dirname, 'build')
+  const middleware = createEmojiSvgMiddleware(svgDir)
 
   return {
     name: 'twemoji-svg',
     configureServer(server) {
-      server.middlewares.use('/emojis', (req, res, next) => {
-        const match = req.url?.match(EMOJI_SVG_REQUEST_RE)
-        if (!match) {
-          next()
-          return
-        }
-        const filePath = path.join(svgDir, match[1])
-        fs.readFile(filePath)
-          .then((content) => {
-            res.setHeader('Content-Type', 'image/svg+xml')
-            res.setHeader('Cache-Control', 'public, max-age=3600')
-            res.end(content)
-          })
-          .catch(() => next())
-      })
+      server.middlewares.use('/emojis', middleware)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/emojis', middleware)
     },
     async closeBundle() {
       const stat = await fs.stat(buildDir).catch(() => null)

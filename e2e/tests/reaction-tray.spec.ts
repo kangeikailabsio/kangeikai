@@ -9,7 +9,7 @@ test('reaction tray toggles, sends local and remote reactions, and closes on Esc
   await enterTheOffice(ana.page, { microphone: false })
   await enterTheOffice(bruno.page, { microphone: false })
 
-  const reactButton = ana.page.getByRole('button', { name: 'React' })
+  const reactButton = ana.page.getByRole('button', { name: 'React', exact: true })
   const tray = ana.page.getByRole('group', { name: 'Emoji reactions' })
 
   await expect(reactButton).toHaveAttribute('aria-expanded', 'false')
@@ -64,7 +64,7 @@ test('empty favorite slot stays visible but disabled, and busy disables and clos
   })
   await enterTheOffice(page, { microphone: false })
 
-  const reactButton = page.getByRole('button', { name: 'React' })
+  const reactButton = page.getByRole('button', { name: 'React', exact: true })
   const tray = page.getByRole('group', { name: 'Emoji reactions' })
 
   await reactButton.click()

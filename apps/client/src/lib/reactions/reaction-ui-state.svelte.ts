@@ -1,6 +1,6 @@
 /**
  * Shared reactive UI state for the emoji reaction tray and picker modal so the media-controls
- * tray and the catalog dialog (delivered separately) stay synchronized.
+ * tray and the catalog dialog stay synchronized.
  */
 function createReactionUiState() {
   let trayOpen = $state(false)

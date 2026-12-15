@@ -1,5 +1,5 @@
 import type { EmojiFavoriteSlots } from './emoji-favorites-store'
-import { EmojiFavoritesStore } from './emoji-favorites-store'
+import { DEFAULT_EMOJI_FAVORITES, EmojiFavoritesStore } from './emoji-favorites-store'
 
 const store = new EmojiFavoritesStore()
 
@@ -28,6 +28,11 @@ function createEmojiFavoritesState() {
     },
     clearSlot(index: number): void {
       this.setSlot(index, null)
+    },
+    resetDefaults(): void {
+      const next = [...DEFAULT_EMOJI_FAVORITES] as EmojiFavoriteSlots
+      slots = next
+      store.save(next)
     },
     reload(): void {
       slots = store.load()

@@ -1,7 +1,54 @@
+import type { Plugin } from 'vitest/config'
+import fs from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import adapter from '@sveltejs/adapter-static'
 import { sveltekit } from '@sveltejs/kit/vite'
 import { defineConfig } from 'vitest/config'
+
+const EMOJI_SVG_REQUEST_RE = /^\/([0-9a-f]+(?:-[0-9a-f]+)*\.svg)(?:\?.*)?$/
+
+/**
+ * Serves `@twemoji/svg` assets at `/emojis/<codepoint>.svg` in `vite dev` and copies them into
+ * `build/emojis/` after `@sveltejs/adapter-static` finishes writing the static bundle.
+ */
+function twemojiSvgPlugin(): Plugin {
+  const require = createRequire(import.meta.url)
+  const svgDir = path.dirname(require.resolve('@twemoji/svg/package.json'))
+  const buildDir = path.resolve(import.meta.dirname, 'build')
+
+  return {
+    name: 'twemoji-svg',
+    configureServer(server) {
+      server.middlewares.use('/emojis', (req, res, next) => {
+        const match = req.url?.match(EMOJI_SVG_REQUEST_RE)
+        if (!match) {
+          next()
+          return
+        }
+        const filePath = path.join(svgDir, match[1])
+        fs.readFile(filePath)
+          .then((content) => {
+            res.setHeader('Content-Type', 'image/svg+xml')
+            res.setHeader('Cache-Control', 'public, max-age=3600')
+            res.end(content)
+          })
+          .catch(() => next())
+      })
+    },
+    async closeBundle() {
+      const stat = await fs.stat(buildDir).catch(() => null)
+      if (!stat?.isDirectory()) {
+        return
+      }
+      const targetDir = path.join(buildDir, 'emojis')
+      await fs.mkdir(targetDir, { recursive: true })
+      const entries = await fs.readdir(svgDir)
+      const svgFiles = entries.filter(name => name.endsWith('.svg'))
+      await Promise.all(svgFiles.map(name => fs.copyFile(path.join(svgDir, name), path.join(targetDir, name))))
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
@@ -18,6 +65,7 @@ export default defineConfig({
       // is pre-rendered into `index.html` (issue #229), and the fallback would overwrite it.
       adapter: adapter({ fallback: '200.html' }),
     }),
+    twemojiSvgPlugin(),
   ],
   server: {
     fs: {

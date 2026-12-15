@@ -41,6 +41,7 @@
   import MembersSidebar from '$lib/people/members-sidebar.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
   import EmojiPickerDialog from '$lib/reactions/emoji-picker-dialog.svelte'
+  import EmojiReactionControl from '$lib/reactions/emoji-reaction-control.svelte'
   import { reactionUiState } from '$lib/reactions/reaction-ui-state.svelte'
   import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
   import AttentionModal from '$lib/ui/attention-modal.svelte'
@@ -588,6 +589,12 @@
       >
         <PixelIcon name='people' />People
       </button>
+      <EmojiReactionControl
+        busy={localPresence === 'busy'}
+        disabled={!mediaControls || localPresence === 'busy'}
+        onReact={reactWithEmoji}
+        onOpenPicker={() => reactionUiState.openPicker()}
+      />
     </div>
     {#if screenSharePopoverOpen}
       <ScreenShareQualityPopover

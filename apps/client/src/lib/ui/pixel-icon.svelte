@@ -1,5 +1,5 @@
 <script lang='ts' module>
-  export type PixelIconName = 'microphone' | 'camera' | 'speaker' | 'screen' | 'busy' | 'people'
+  export type PixelIconName = 'microphone' | 'camera' | 'speaker' | 'screen' | 'busy' | 'people' | 'reaction'
 
   /** [x, y, width, height] cells on a 12×12 grid. */
   type Cells = readonly (readonly [number, number, number, number])[]
@@ -12,6 +12,8 @@
     busy: [[2, 0, 8, 1], [2, 11, 8, 1], [0, 2, 1, 8], [11, 2, 1, 8], [1, 1, 1, 1], [10, 1, 1, 1], [1, 10, 1, 1], [10, 10, 1, 1], [3, 5, 6, 2]],
     // Two isotype figures.
     people: [[1, 1, 2, 2], [0, 3, 4, 4], [0, 7, 1, 4], [3, 7, 1, 4], [8, 1, 2, 2], [7, 3, 4, 4], [7, 7, 1, 4], [10, 7, 1, 4]],
+    // Smiley face outline.
+    reaction: [[2, 0, 8, 1], [2, 11, 8, 1], [0, 2, 1, 8], [11, 2, 1, 8], [1, 1, 1, 1], [10, 1, 1, 1], [1, 10, 1, 1], [10, 10, 1, 1], [3, 4, 2, 2], [7, 4, 2, 2], [3, 7, 1, 1], [8, 7, 1, 1], [4, 8, 4, 1]],
   }
 
   /** The slash across a device that is off. */

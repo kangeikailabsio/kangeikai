@@ -325,6 +325,8 @@
       helloToastState.dismiss()
       greetingState.dismiss()
       attentionModalState.dismiss()
+      reactionUiState.closeTray()
+      reactionUiState.closePicker()
     })
   }
 
@@ -468,8 +470,11 @@
   }
 
   $effect(() => {
-    if (localPresence === 'busy' && reactionUiState.pickerOpen) {
-      reactionUiState.closePicker()
+    if (localPresence === 'busy' || connectionState !== 'connected') {
+      if (reactionUiState.trayOpen)
+        reactionUiState.closeTray()
+      if (reactionUiState.pickerOpen)
+        reactionUiState.closePicker()
     }
   })
 </script>
@@ -591,7 +596,7 @@
       </button>
       <EmojiReactionControl
         busy={localPresence === 'busy'}
-        disabled={!mediaControls || localPresence === 'busy'}
+        disabled={connectionState !== 'connected'}
         onReact={reactWithEmoji}
         onOpenPicker={() => reactionUiState.openPicker()}
       />
@@ -604,7 +609,7 @@
         onCancel={cancelScreenShareQuality}
       />
     {/if}
-    {#if reactionUiState.pickerOpen && localPresence !== 'busy'}
+    {#if reactionUiState.pickerOpen && localPresence !== 'busy' && connectionState === 'connected'}
       <EmojiPickerDialog
         onReact={reactWithEmoji}
         onClose={() => reactionUiState.closePicker()}

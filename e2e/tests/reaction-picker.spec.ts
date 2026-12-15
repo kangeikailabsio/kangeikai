@@ -104,6 +104,7 @@ test('favorite slots can be replaced, removed, restored, persist across reload, 
 
   // Reload and verify persistence.
   await page.reload()
+  await enterTheOffice(page, { microphone: false })
   await expect(reactButton).toBeEnabled({ timeout: 15_000 })
   await reactButton.click()
   await expect(tray.getByRole('button', { name: 'React with slot 1' }).locator('img')).toHaveAttribute('src', '/emojis/1f600.svg')

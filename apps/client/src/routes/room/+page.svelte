@@ -104,6 +104,13 @@
   let screenShareQualityChoice: ScreenShareQualityTier = $state(savedScreenShareSettings.tier)
   let screenShareAudioChoice = $state(savedScreenShareSettings.shareAudio)
   let screenSharePopoverOpen = $state(false)
+
+  $effect(() => {
+    screenShareOverlayState.setPopoverOpen(screenSharePopoverOpen)
+    return () => {
+      screenShareOverlayState.setPopoverOpen(false)
+    }
+  })
   let localPresence: AvatarPresence = $state('available')
   let membersOpen = $state(false)
   let unwireRoster: (() => void) | undefined

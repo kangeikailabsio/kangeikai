@@ -1,6 +1,24 @@
+export interface BlocksOfficeInputOptions {
+  gameOpen: boolean
+  screenShareOpen: boolean
+  attentionOpen?: boolean
+  kickNotice?: boolean
+  screenSharePopoverOpen?: boolean
+  dialogOpen?: boolean
+  busy: boolean
+  typing: boolean
+}
+
 /** Kept pure so keyboard and pointer priority share the same tested policy. */
-export function blocksOfficeInput(options: { gameOpen: boolean, screenShareOpen: boolean, attentionOpen?: boolean, busy: boolean, typing: boolean }): boolean {
-  return options.gameOpen || options.screenShareOpen || Boolean(options.attentionOpen) || options.busy || options.typing
+export function blocksOfficeInput(options: BlocksOfficeInputOptions): boolean {
+  return options.gameOpen
+    || options.screenShareOpen
+    || Boolean(options.attentionOpen)
+    || Boolean(options.kickNotice)
+    || Boolean(options.screenSharePopoverOpen)
+    || Boolean(options.dialogOpen)
+    || options.busy
+    || options.typing
 }
 
 export function isTypingTarget(target: EventTarget | null): boolean {

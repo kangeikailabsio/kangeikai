@@ -187,6 +187,20 @@ describe('reaction protocol payloads', () => {
     }
   })
 
+  it('enforces a 64-character maximum length and 1-6 hex digits per segment', () => {
+    const exactMaxLength = `${'1f44d-'.repeat(10)}1f44`
+    expect(exactMaxLength).toHaveLength(64)
+    expect(parseOfficeMessage('sendReaction', { codepoint: '10ffff' })).toEqual({ codepoint: '10ffff' })
+    expect(parseOfficeMessage('sendReaction', { codepoint: exactMaxLength })).toEqual({ codepoint: exactMaxLength })
+
+    const overMaxLength = `${'1f44d-'.repeat(10)}1f44d`
+    expect(overMaxLength).toHaveLength(65)
+    for (const bad of ['1234567', '1f44d-1234567', overMaxLength, `1f44d-${'a'.repeat(100)}`]) {
+      expect(parseOfficeMessage('sendReaction', { codepoint: bad })).toBeUndefined()
+      expect(parseOfficeMessage('reactionReceived', { fromSessionId: 'session-1', codepoint: bad })).toBeUndefined()
+    }
+  })
+
   it('rejects reactionReceived when fromSessionId is missing', () => {
     expect(parseOfficeMessage('reactionReceived', { codepoint: '1f44d' })).toBeUndefined()
   })

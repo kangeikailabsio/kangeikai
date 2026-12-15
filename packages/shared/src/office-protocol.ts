@@ -16,7 +16,11 @@ export const motionStateSchema = v.picklist(AVATAR_MOTION_STATES)
 export const spriteTypeSchema = v.picklist(AVATAR_SPRITE_TYPES)
 export const presenceSchema = v.picklist(AVATAR_PRESENCES)
 /** Normalized lowercase hex emoji codepoint or hyphen-joined sequence (e.g. `1f44d`, `1f468-200d-1f4bb`). */
-export const reactionCodepointSchema = v.pipe(v.string(), v.regex(/^[0-9a-f]+(?:-[0-9a-f]+)*$/))
+export const reactionCodepointSchema = v.pipe(
+  v.string(),
+  v.maxLength(64),
+  v.regex(/^[0-9a-f]{1,6}(?:-[0-9a-f]{1,6})*$/),
+)
 
 export const positionSchema = v.object({ x: finiteNumber, y: finiteNumber })
 export type Position = v.InferOutput<typeof positionSchema>

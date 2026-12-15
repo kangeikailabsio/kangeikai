@@ -40,6 +40,8 @@
   import { followState } from '$lib/people/follow-state.svelte'
   import MembersSidebar from '$lib/people/members-sidebar.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
+  import EmojiReactionControl from '$lib/reactions/emoji-reaction-control.svelte'
+  import { reactionUiState } from '$lib/reactions/reaction-ui-state.svelte'
   import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
   import AttentionModal from '$lib/ui/attention-modal.svelte'
   import { isDesktopNow } from '$lib/ui/desktop-only'
@@ -458,6 +460,11 @@
     const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
     officeScene?.sendAttention(sessionId)
   }
+
+  function reactWithEmoji(codepoint: string): void {
+    const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
+    officeScene?.reactWithEmoji(codepoint)
+  }
 </script>
 
 <svelte:head>
@@ -575,6 +582,12 @@
       >
         <PixelIcon name='people' />People
       </button>
+      <EmojiReactionControl
+        busy={localPresence === 'busy'}
+        disabled={!mediaControls || localPresence === 'busy'}
+        onReact={reactWithEmoji}
+        onOpenPicker={() => reactionUiState.openPicker()}
+      />
     </div>
     {#if screenSharePopoverOpen}
       <ScreenShareQualityPopover

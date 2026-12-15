@@ -8,6 +8,7 @@ import { sveltekit } from '@sveltejs/kit/vite'
 import { defineConfig } from 'vitest/config'
 
 const EMOJI_SVG_REQUEST_RE = /^\/([0-9a-f]+(?:-[0-9a-f]+)*\.svg)(?:\?.*)?$/
+const SVG_COPY_CONCURRENCY = 32
 
 function createEmojiSvgMiddleware(svgDir: string) {
   return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
@@ -47,6 +48,9 @@ function twemojiSvgPlugin(): Plugin {
       server.middlewares.use('/emojis', middleware)
     },
     async closeBundle() {
+      if (this.environment?.name !== 'ssr') {
+        return
+      }
       const stat = await fs.stat(buildDir).catch(() => null)
       if (!stat?.isDirectory()) {
         return
@@ -55,7 +59,17 @@ function twemojiSvgPlugin(): Plugin {
       await fs.mkdir(targetDir, { recursive: true })
       const entries = await fs.readdir(svgDir)
       const svgFiles = entries.filter(name => name.endsWith('.svg'))
-      await Promise.all(svgFiles.map(name => fs.copyFile(path.join(svgDir, name), path.join(targetDir, name))))
+      let nextIndex = 0
+      const workers = Array.from(
+        { length: Math.min(SVG_COPY_CONCURRENCY, svgFiles.length) },
+        async () => {
+          while (nextIndex < svgFiles.length) {
+            const name = svgFiles[nextIndex++]
+            await fs.copyFile(path.join(svgDir, name), path.join(targetDir, name))
+          }
+        },
+      )
+      await Promise.all(workers)
     },
   }
 }

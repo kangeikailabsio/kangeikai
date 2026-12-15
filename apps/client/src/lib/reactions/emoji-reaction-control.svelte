@@ -129,8 +129,8 @@
 
   .tray {
     position: absolute;
+    right: 0;
     bottom: calc(100% + var(--space-4));
-    left: 50%;
     z-index: 31;
     display: flex;
     align-items: center;
@@ -139,7 +139,6 @@
     background: var(--ink-1);
     box-shadow: var(--shadow-block);
     color: var(--paper);
-    transform: translateX(-50%);
   }
 
   .slot {

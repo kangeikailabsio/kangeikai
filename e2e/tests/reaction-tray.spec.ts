@@ -24,7 +24,14 @@ test('reaction tray toggles, sends local and remote reactions, and closes on Esc
   }
   await expect(tray.getByRole('button', { name: 'More reactions' })).toBeVisible()
 
-  // Clicking a filled slot dispatches the reaction locally and remotely.
+  // Second click on React collapses the tray and resets aria-expanded.
+  await reactButton.click()
+  await expect(reactButton).toHaveAttribute('aria-expanded', 'false')
+  await expect(tray).toBeHidden()
+
+  // Re-open and click a filled slot to dispatch the reaction locally and remotely.
+  await reactButton.click()
+  await expect(tray).toBeVisible()
   await tray.getByRole('button', { name: 'React with slot 1' }).click()
   await expect(tray).toBeHidden()
   await expect.poll(() => activeReactions(ana.page), { timeout: 10_000 }).toEqual([

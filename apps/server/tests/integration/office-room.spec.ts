@@ -820,4 +820,123 @@ describe('officeRoom', () => {
       await expect(colyseus.connectTo(room, joinAs('Alice', 'man'))).rejects.toThrow()
     })
   })
+
+  describe('ephemeral emoji reactions (KA-3)', () => {
+    it('broadcasts reactionReceived to all other clients without echoing to the sender', async () => {
+      const room = await colyseus.createRoom('office', joinAs('Alice', 'man'))
+      const clientA = await colyseus.connectTo(room, joinAs('Alice', 'man'))
+      const clientB = await colyseus.connectTo(room, joinAs('Bob', 'woman'))
+      const clientC = await colyseus.connectTo(room, joinAs('Carol', 'woman', { presence: 'busy' }))
+      await waitFor(clientA, () => clientA.state.players.has(clientB.sessionId) && clientA.state.players.has(clientC.sessionId))
+
+      let senderEchoed = false
+      clientA.onMessage('reactionReceived', () => {
+        senderEchoed = true
+      })
+
+      const receivedB = new Promise<{ fromSessionId: string, codepoint: string }>((resolve) => {
+        clientB.onMessage('reactionReceived', resolve)
+      })
+      const receivedC = new Promise<{ fromSessionId: string, codepoint: string }>((resolve) => {
+        clientC.onMessage('reactionReceived', resolve)
+      })
+
+      clientA.send('sendReaction', { codepoint: '1f44d' })
+
+      expect(await receivedB).toEqual({ fromSessionId: clientA.sessionId, codepoint: '1f44d' })
+      expect(await receivedC).toEqual({ fromSessionId: clientA.sessionId, codepoint: '1f44d' })
+
+      await new Promise(resolve => setTimeout(resolve, 200))
+      expect(senderEchoed).toBe(false)
+    })
+
+    it('does not broadcast reactions when the sender is busy', async () => {
+      const room = await colyseus.createRoom('office', joinAs('Alice', 'man'))
+      const clientB = await colyseus.connectTo(room, joinAs('Bob', 'woman'))
+      const clientA = await colyseus.connectTo(room, joinAs('Alice', 'man', { presence: 'busy' }))
+      await waitFor(clientB, () => clientB.state.players.get(clientA.sessionId)?.presence === 'busy')
+
+      let received = false
+      clientB.onMessage('reactionReceived', () => {
+        received = true
+      })
+
+      clientA.send('sendReaction', { codepoint: '1f44d' })
+
+      await new Promise(resolve => setTimeout(resolve, 200))
+      expect(received).toBe(false)
+    })
+
+    it('throttles consecutive reactions within 500ms and accepts again after the cooldown', async () => {
+      const room = await colyseus.createRoom('office', joinAs('Alice', 'man'))
+      const clientA = await colyseus.connectTo(room, joinAs('Alice', 'man'))
+      const clientB = await colyseus.connectTo(room, joinAs('Bob', 'woman'))
+      await waitFor(clientA, () => clientA.state.players.has(clientB.sessionId))
+
+      const received: Array<{ fromSessionId: string, codepoint: string }> = []
+      const twoReceived = new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Timed out waiting for second reaction')), 2000)
+        clientB.onMessage('reactionReceived', (payload: { fromSessionId: string, codepoint: string }) => {
+          received.push(payload)
+          if (received.length === 2) {
+            clearTimeout(timeout)
+            resolve()
+          }
+        })
+      })
+
+      clientA.send('sendReaction', { codepoint: '1f44d' })
+      clientA.send('sendReaction', { codepoint: '1f525' })
+
+      await new Promise(resolve => setTimeout(resolve, 200))
+      expect(received).toEqual([{ fromSessionId: clientA.sessionId, codepoint: '1f44d' }])
+
+      // Margin above 500ms (200ms already waited + 400ms = 600ms) to avoid timer flakiness.
+      await new Promise(resolve => setTimeout(resolve, 400))
+      clientA.send('sendReaction', { codepoint: '1f680' })
+
+      await twoReceived
+      expect(received).toEqual([
+        { fromSessionId: clientA.sessionId, codepoint: '1f44d' },
+        { fromSessionId: clientA.sessionId, codepoint: '1f680' },
+      ])
+    })
+
+    it('silently drops invalid codepoint payloads without throwing or broadcasting', async () => {
+      const room = await colyseus.createRoom('office', joinAs('Alice', 'man'))
+      const clientA = await colyseus.connectTo(room, joinAs('Alice', 'man'))
+      const clientB = await colyseus.connectTo(room, joinAs('Bob', 'woman'))
+      await waitFor(clientA, () => clientA.state.players.has(clientB.sessionId))
+
+      let received = false
+      clientB.onMessage('reactionReceived', () => {
+        received = true
+      })
+
+      for (const bad of [{ codepoint: '1F44D' }, { codepoint: 'thumbsup' }, { codepoint: '' }, {}]) {
+        clientA.send('sendReaction', bad)
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 200))
+      expect(received).toBe(false)
+    })
+
+    it('does not persist reaction fields on synced avatar state', async () => {
+      const room = await colyseus.createRoom('office', joinAs('Alice', 'man'))
+      const clientA = await colyseus.connectTo(room, joinAs('Alice', 'man'))
+      const clientB = await colyseus.connectTo(room, joinAs('Bob', 'woman'))
+      await nextStateChange(clientB)
+      await waitFor(clientB, () => clientB.state.players.has(clientA.sessionId))
+
+      const received = new Promise<void>((resolve) => {
+        clientB.onMessage('reactionReceived', () => resolve())
+      })
+      clientA.send('sendReaction', { codepoint: '1f44d' })
+      await received
+
+      const avatarA = clientB.state.players.get(clientA.sessionId) as unknown as Record<string, unknown>
+      expect(avatarA.reaction).toBeUndefined()
+      expect(avatarA.codepoint).toBeUndefined()
+    })
+  })
 })

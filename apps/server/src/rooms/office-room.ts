@@ -5,7 +5,7 @@ import type { MovementRules, Point } from '../movement/movement-guard'
 import process from 'node:process'
 import { POOL_COMMAND, POOL_EVENT } from '@kangeikai/game-pool/protocol'
 import { PoolManager } from '@kangeikai/game-pool/server'
-import { CLOSE_CODE_SESSION_REPLACED, officeJoinOptionsSchema, parseOfficeMessage, privateZoneAt, resolveRespawnPoint, sendToClient } from '@kangeikai/shared'
+import { CLOSE_CODE_SESSION_REPLACED, officeJoinOptionsSchema, parseOfficeMessage, privateZoneAt, ReactionCooldown, resolveRespawnPoint, sendToClient } from '@kangeikai/shared'
 import { CloseCode, Room } from 'colyseus'
 import * as v from 'valibot'
 import { colliders, gameTables, mapSize, privateZones, respawnAreas } from '../map-zones'
@@ -48,6 +48,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
    * it, because they place the avatar with a teleport hook; it must never be on in production.
    */
   private readonly allowTeleport = process.env.E2E_ALLOW_TELEPORT === 'true'
+  private readonly reactionCooldown = new ReactionCooldown()
 
   onCreate(): void {
     this.setState(new OfficeRoomState())
@@ -136,6 +137,23 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
         fromSessionId: client.sessionId,
         fromDisplayName: sender.displayName,
       })
+    })
+
+    this.onClientMessage('sendReaction', (client, payload) => {
+      const sender = this.state.players.get(client.sessionId)
+      if (!sender || sender.presence === 'busy') {
+        return
+      }
+
+      if (!this.reactionCooldown.tryAcquire(client.sessionId)) {
+        return
+      }
+
+      const message: OfficePayload<'reactionReceived'> = {
+        fromSessionId: client.sessionId,
+        codepoint: payload.codepoint,
+      }
+      this.broadcast('reactionReceived', message, { except: client })
     })
   }
 
@@ -271,6 +289,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
     if (avatar)
       lastPositions.remember(avatar.userId, { x: avatar.x, y: avatar.y })
     this.state.players.delete(client.sessionId)
+    this.reactionCooldown.clear(client.sessionId)
 
     if (!avatar || code === CloseCode.CONSENTED) {
       this.pool.leave(client.sessionId)
@@ -291,6 +310,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
   }
 
   onDispose(): void {
+    this.reactionCooldown.clearAll()
     this.pool.dispose()
   }
 }

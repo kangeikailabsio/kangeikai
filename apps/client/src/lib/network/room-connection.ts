@@ -13,6 +13,7 @@ import { PendingUpdateStateSender } from './pending-update-state-sender'
 export type { InteractionKind, OfficeJoinOptions } from '@kangeikai/shared'
 export type UpdateStatePayload = OfficePayload<'updateState'>
 export type InteractionReceivedPayload = OfficePayload<'interactionReceived'>
+export type ReactionReceivedPayload = OfficePayload<'reactionReceived'>
 
 /** `replaced`: the same account joined from another tab or device, so the server closed this connection (issue #232). */
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected' | 'replaced'
@@ -21,6 +22,7 @@ type ConnectionStateListener = (state: ConnectionState) => void
 type RemoteAvatarListener = (sessionId: string, avatar: AvatarState) => void
 type RemoteAvatarRemoveListener = (sessionId: string) => void
 type InteractionReceivedListener = (payload: InteractionReceivedPayload) => void
+type ReactionReceivedListener = (payload: ReactionReceivedPayload) => void
 
 /** Baked in at build time (adapter-static/SPA — no server to read this at runtime) — see .env.example. */
 const DEFAULT_SERVER_URL = PUBLIC_COLYSEUS_URL
@@ -120,6 +122,7 @@ export class RoomConnection {
   private readonly remoteChangeListeners = new Set<RemoteAvatarListener>()
   private readonly remoteRemoveListeners = new Set<RemoteAvatarRemoveListener>()
   private readonly interactionReceivedListeners = new Set<InteractionReceivedListener>()
+  private readonly reactionReceivedListeners = new Set<ReactionReceivedListener>()
   private readonly correctPositionListeners = new Set<(position: Position) => void>()
 
   private readonly stateSender = new PendingUpdateStateSender(payload => this.room && sendToServer(this.room, 'updateState', payload))
@@ -186,6 +189,12 @@ export class RoomConnection {
     return () => this.interactionReceivedListeners.delete(listener)
   }
 
+  /** Fires whenever another participant in the room triggers an ephemeral emoji reaction. */
+  onReactionReceived(listener: ReactionReceivedListener): () => void {
+    this.reactionReceivedListeners.add(listener)
+    return () => this.reactionReceivedListeners.delete(listener)
+  }
+
   /** The server refused a movement and says where to go back to (issue #255). */
   onCorrectPosition(listener: (position: Position) => void): () => void {
     this.correctPositionListeners.add(listener)
@@ -207,6 +216,7 @@ export class RoomConnection {
       })
       this.bindRemoteAvatarEvents(room)
       this.bindInteractionEvents(room)
+      this.bindReactionEvents(room)
       // Same tick as the join, like the session proof: registered before anything can be missed.
       listenToOfficeMessage(room, 'spawn', (position) => {
         this.spawn = position
@@ -292,6 +302,12 @@ export class RoomConnection {
       sendToServer(this.room, 'interaction', { kind, targetSessionId })
   }
 
+  /** Sends an ephemeral emoji reaction to the room; the server validates presence, format, and cooldown. */
+  sendReaction(codepoint: string): void {
+    if (this.room)
+      sendToServer(this.room, 'sendReaction', { codepoint })
+  }
+
   private bindRemoteAvatarEvents(room: Room<OfficeRoomLike, OfficeRoomStateShape>): void {
     const callbacks = getStateCallbacks(room)
 
@@ -316,6 +332,14 @@ export class RoomConnection {
   private bindInteractionEvents(room: Room<OfficeRoomLike, OfficeRoomStateShape>): void {
     listenToOfficeMessage(room, 'interactionReceived', (payload) => {
       for (const listener of this.interactionReceivedListeners) {
+        listener(payload)
+      }
+    })
+  }
+
+  private bindReactionEvents(room: Room<OfficeRoomLike, OfficeRoomStateShape>): void {
+    listenToOfficeMessage(room, 'reactionReceived', (payload) => {
+      for (const listener of this.reactionReceivedListeners) {
         listener(payload)
       }
     })

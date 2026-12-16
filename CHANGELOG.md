@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/kangeikailabsio/kangeikai/compare/v0.17.0...v0.18.0) (2026-12-16)
+
+
+### Features
+
+* Reações com Emoji sobre o Avatar ([#351](https://github.com/kangeikailabsio/kangeikai/issues/351)) ([cce94b7](https://github.com/kangeikailabsio/kangeikai/commit/cce94b7c299304fa54d45e0a6fa7e6b0b22ac2d8))
+
 ## [0.17.0](https://github.com/kangeikailabsio/kangeikai/compare/v0.16.0...v0.17.0) (2026-12-13)
 
 

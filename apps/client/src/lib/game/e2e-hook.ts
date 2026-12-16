@@ -7,6 +7,11 @@
  * It exists because getting an avatar to a given spot by walking depends on collisions and speed,
  * which makes tests slow and flaky. Real keyboard movement still has its own test.
  */
+export interface ActiveReaction {
+  name: string
+  codepoint: string
+}
+
 export interface E2eHook {
   /** Puts the local avatar at the given map position (px); the next frame syncs it to the server like any move. */
   teleport: (x: number, y: number) => void
@@ -21,6 +26,8 @@ export interface E2eHook {
   zoneName: () => string | undefined
   /** The names of the people whose avatar shows a speech bubble right now. */
   speakingNames: () => string[]
+  /** The participant names and emoji codepoints currently showing a reaction over their avatar. */
+  activeReactions: () => ActiveReaction[]
   /** Where on the page the centre of the zone with this label is, to put the mouse there. */
   zonePoint: (label: string) => { x: number, y: number } | undefined
 }

@@ -40,6 +40,9 @@
   import { followState } from '$lib/people/follow-state.svelte'
   import MembersSidebar from '$lib/people/members-sidebar.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
+  import EmojiPickerDialog from '$lib/reactions/emoji-picker-dialog.svelte'
+  import EmojiReactionControl from '$lib/reactions/emoji-reaction-control.svelte'
+  import { reactionUiState } from '$lib/reactions/reaction-ui-state.svelte'
   import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
   import AttentionModal from '$lib/ui/attention-modal.svelte'
   import { isDesktopNow } from '$lib/ui/desktop-only'
@@ -104,6 +107,13 @@
   let screenShareQualityChoice: ScreenShareQualityTier = $state(savedScreenShareSettings.tier)
   let screenShareAudioChoice = $state(savedScreenShareSettings.shareAudio)
   let screenSharePopoverOpen = $state(false)
+
+  $effect(() => {
+    screenShareOverlayState.setPopoverOpen(screenSharePopoverOpen)
+    return () => {
+      screenShareOverlayState.setPopoverOpen(false)
+    }
+  })
   let localPresence: AvatarPresence = $state('available')
   let membersOpen = $state(false)
   let unwireRoster: (() => void) | undefined
@@ -315,6 +325,8 @@
       helloToastState.dismiss()
       greetingState.dismiss()
       attentionModalState.dismiss()
+      reactionUiState.closeTray()
+      reactionUiState.closePicker()
     })
   }
 
@@ -451,6 +463,20 @@
     const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
     officeScene?.sendAttention(sessionId)
   }
+
+  function reactWithEmoji(codepoint: string): void {
+    const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
+    officeScene?.reactWithEmoji(codepoint)
+  }
+
+  $effect(() => {
+    if (localPresence === 'busy' || connectionState !== 'connected') {
+      if (reactionUiState.trayOpen)
+        reactionUiState.closeTray()
+      if (reactionUiState.pickerOpen)
+        reactionUiState.closePicker()
+    }
+  })
 </script>
 
 <svelte:head>
@@ -568,6 +594,12 @@
       >
         <PixelIcon name='people' />People
       </button>
+      <EmojiReactionControl
+        busy={localPresence === 'busy'}
+        disabled={connectionState !== 'connected'}
+        onReact={reactWithEmoji}
+        onOpenPicker={() => reactionUiState.openPicker()}
+      />
     </div>
     {#if screenSharePopoverOpen}
       <ScreenShareQualityPopover
@@ -575,6 +607,12 @@
         audioSelected={screenShareAudioChoice}
         onConfirm={confirmScreenShareQuality}
         onCancel={cancelScreenShareQuality}
+      />
+    {/if}
+    {#if reactionUiState.pickerOpen && localPresence !== 'busy' && connectionState === 'connected'}
+      <EmojiPickerDialog
+        onReact={reactWithEmoji}
+        onClose={() => reactionUiState.closePicker()}
       />
     {/if}
   {/if}
@@ -616,6 +654,12 @@
     transform: translateX(-50%);
   }
 
+  @media (max-width: 960px) {
+    .media-controls {
+      gap: var(--space-1);
+    }
+  }
+
   .hud-strip {
     position: absolute;
     top: var(--space-4);
@@ -653,13 +697,14 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--space-3);
     border: none;
     background: var(--ink-3);
     color: var(--paper);
     cursor: pointer;
     font: inherit;
     font-weight: 500;
+    white-space: nowrap;
   }
 
   .media-controls button:hover:not(:disabled) {

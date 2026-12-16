@@ -8,6 +8,7 @@
  */
 function createScreenShareOverlayState() {
   let expanded = $state(false)
+  let popoverOpen = $state(false)
 
   return {
     get expanded(): boolean {
@@ -15,6 +16,12 @@ function createScreenShareOverlayState() {
     },
     set(value: boolean): void {
       expanded = value
+    },
+    get popoverOpen(): boolean {
+      return popoverOpen
+    },
+    setPopoverOpen(value: boolean): void {
+      popoverOpen = value
     },
   }
 }

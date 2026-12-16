@@ -1,9 +1,10 @@
 import type { CallPerson, CallSituation } from '$lib/av/call-tiles'
 import type { MediaIntent } from '$lib/av/devices/media-intent'
 import type { AvatarPosition } from '$lib/av/proximity-audio-controller'
+import type { ActiveReaction } from '$lib/game/e2e-hook'
 import type { HoverTarget } from '$lib/game/entities/avatar-hover'
 import type { PathfindingGrid } from '$lib/game/map/pathfinding'
-import type { InteractionReceivedPayload } from '$lib/network/room-connection'
+import type { InteractionReceivedPayload, ReactionReceivedPayload } from '$lib/network/room-connection'
 import type { Place } from '$lib/people/place'
 import type { AvatarDirection, AvatarMotionState, AvatarPresence, AvatarSpriteType, AvatarState, CharacterSelection, CollisionRect, GameTable, PrivateZone, TiledSpaceObject } from '@kangeikai/shared'
 import avatarManIdleUrl from '$lib/assets/sprites/avatar-man-idle.png?url'
@@ -26,6 +27,7 @@ import { registerE2eHook } from '$lib/game/e2e-hook'
 import { Avatar, AVATAR_FRAME_RANGES, getSpriteAnimation, MOTION_STATE_ANIMATIONS } from '$lib/game/entities/avatar'
 import { resolveHoverTargetPosition } from '$lib/game/entities/avatar-hover'
 import { AvatarNameLabel } from '$lib/game/entities/avatar-name-label'
+import { AvatarReaction } from '$lib/game/entities/avatar-reaction'
 import { blocksOfficeInput, isTypingTarget, nextOverlayRefresh } from '$lib/game/games/game-input'
 import { gameSessionState } from '$lib/game/games/game-session-state.svelte'
 import { TableGlow } from '$lib/game/games/table-glow'
@@ -43,9 +45,11 @@ import { RoomConnection } from '$lib/network/room-connection'
 import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
 import { followState } from '$lib/people/follow-state.svelte'
 import { placeOf, samePlace } from '$lib/people/place'
+import { emojiFavoritesState } from '$lib/reactions/emoji-favorites-state.svelte'
+import { reactionSlotFromKeyEvent } from '$lib/reactions/reaction-shortcuts'
 import { attentionModalState } from '$lib/ui/attention-modal-state.svelte'
 import { toastState } from '$lib/ui/toast-state.svelte'
-import { feetHitbox, isValidCharacterSelection, privateZoneAt, resolveGameTables, resolvePrivateZones, selectGameTable, tableContains } from '@kangeikai/shared'
+import { feetHitbox, isValidCharacterSelection, privateZoneAt, ReactionCooldown, resolveGameTables, resolvePrivateZones, selectGameTable, tableContains } from '@kangeikai/shared'
 import Phaser from 'phaser'
 
 /** Emitted on `game.events` with the session's `MediaControls` once a room's media is applied: the first time, and again after every room switch (T017 — see +page.svelte). */
@@ -242,6 +246,7 @@ interface RemoteAvatarEntry {
   avatar: Avatar
   view: Phaser.GameObjects.Sprite
   nameLabel: AvatarNameLabel
+  reaction: AvatarReaction
   presence: AvatarPresence
   /** Otherwise only readable through `nameLabel` (no getter) — issue #141's pending video-overlay placeholders need it directly. */
   displayName: string
@@ -302,7 +307,16 @@ export class OfficeScene extends Phaser.Scene {
   private overlayRefreshDueAt = 0
 
   private officeInputBlocked(): boolean {
-    return blocksOfficeInput({ gameOpen: gameSessionState.open, screenShareOpen: screenShareOverlayState.expanded, attentionOpen: attentionModalState.open, busy: this.presence === 'busy', typing: isTypingTarget(document.activeElement) })
+    return blocksOfficeInput({
+      gameOpen: gameSessionState.open,
+      screenShareOpen: screenShareOverlayState.expanded,
+      attentionOpen: attentionModalState.open,
+      kickNotice: Boolean(gameSessionState.kickNotice),
+      screenSharePopoverOpen: screenShareOverlayState.popoverOpen,
+      dialogOpen: typeof document !== 'undefined' && document.querySelector('dialog[open]') !== null,
+      busy: this.presence === 'busy',
+      typing: isTypingTarget(document.activeElement),
+    })
   }
 
   private hoveredGameTable(): GameTable | undefined {
@@ -364,6 +378,9 @@ export class OfficeScene extends Phaser.Scene {
   private avatar!: Avatar
   private avatarView!: Phaser.GameObjects.Sprite
   private avatarNameLabel!: AvatarNameLabel
+  private avatarReaction!: AvatarReaction
+  private readonly reactionCooldown = new ReactionCooldown()
+  private unsubscribeReactionReceived: (() => void) | undefined
   private mapWidthPx = 0
   private mapHeightPx = 0
   /** The map's `collisions` layer, read once in `create()` — also passed to `findPath` for its exact-goal-point check (#92). */
@@ -530,6 +547,7 @@ export class OfficeScene extends Phaser.Scene {
     this.avatarView.anims.play(getSpriteAnimation(this.localVisualKey(), this.avatar.motionState, this.avatar.direction).key)
     this.makeAvatarHoverable(this.avatarView, 'local')
     this.avatarNameLabel = new AvatarNameLabel(this, this.avatar.x, this.avatar.y, 'You')
+    this.avatarReaction = new AvatarReaction(this, this.avatar.x, this.avatar.y)
 
     this.input.keyboard?.on('keydown', this.handleKeyDown, this)
     this.input.keyboard?.on('keyup', this.handleKeyUp, this)
@@ -547,6 +565,7 @@ export class OfficeScene extends Phaser.Scene {
     this.roomConnection.onRemoteAvatarChange((sessionId, state) => this.updateRemoteAvatar(sessionId, state))
     this.roomConnection.onRemoteAvatarRemove(sessionId => this.removeRemoteAvatar(sessionId))
     this.roomConnection.onInteractionReceived(payload => this.handleInteractionReceived(payload))
+    this.unsubscribeReactionReceived = this.roomConnection.onReactionReceived(payload => this.handleReactionReceived(payload))
     this.roomConnection.onCorrectPosition(position => applyPositionCorrection(this.avatar, this.autoWalkController, position))
     this.game.events.emit(ROOM_CONNECTION_READY_EVENT, this.roomConnection)
     this.presence = this.busyPresenceStore.load()
@@ -585,11 +604,19 @@ export class OfficeScene extends Phaser.Scene {
           zoneName: () => this.zoneSpotlight.shownName,
           zonePoint: label => this.zonePagePoint(label),
           speakingNames: () => this.speakingNames(),
+          activeReactions: () => this.activeReactions(),
         })
       : undefined
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unregisterE2eHook?.()
+      this.unsubscribeReactionReceived?.()
+      this.unsubscribeReactionReceived = undefined
+      this.reactionCooldown.clearAll()
+      this.avatarReaction.destroy()
+      for (const entry of this.remoteAvatars.values()) {
+        entry.reaction.destroy()
+      }
       this.tableGlows.forEach(glow => glow.destroy())
       this.tableGlows.clear()
       disconnectGameSession()
@@ -657,6 +684,11 @@ export class OfficeScene extends Phaser.Scene {
   sendAttention(targetSessionId: string): void {
     this.roomConnection.sendInteraction('attention', targetSessionId)
     toastState.show('Attention sent')
+  }
+
+  /** Triggers an ephemeral emoji reaction from the UI tray or picker, respecting busy/cooldown. */
+  reactWithEmoji(codepoint: string): void {
+    this.triggerLocalReaction(codepoint)
   }
 
   /**
@@ -757,6 +789,8 @@ export class OfficeScene extends Phaser.Scene {
 
     this.avatarView.setPosition(this.avatar.x, this.avatar.y)
     this.avatarNameLabel.setPosition(this.avatar.x, this.avatar.y)
+    this.avatarReaction.setPosition(this.avatar.x, this.avatar.y)
+    this.avatarReaction.update(this.time.now)
 
     const animation = getSpriteAnimation(this.localVisualKey(), this.avatar.motionState, this.avatar.direction)
     if (this.avatarView.anims.currentAnim?.key !== animation.key) {
@@ -825,6 +859,36 @@ export class OfficeScene extends Phaser.Scene {
     return this.avatarNameLabel.speaking ? [this.displayName, ...remote] : remote
   }
 
+  /** Participant names and codepoints currently showing a reaction over their avatar (end-to-end tests only). */
+  private activeReactions(): ActiveReaction[] {
+    const active: ActiveReaction[] = []
+    if (this.avatarReaction.activeCodepoint) {
+      active.push({ name: this.displayName, codepoint: this.avatarReaction.activeCodepoint })
+    }
+    for (const entry of this.remoteAvatars.values()) {
+      if (entry.reaction.activeCodepoint) {
+        active.push({ name: entry.displayName, codepoint: entry.reaction.activeCodepoint })
+      }
+    }
+    return active
+  }
+
+  private triggerLocalReaction(codepoint: string): void {
+    if (this.presence === 'busy' || !this.reactionCooldown.tryAcquire('local')) {
+      return
+    }
+    this.avatarReaction.show(codepoint, this.time.now)
+    this.roomConnection.sendReaction(codepoint)
+  }
+
+  private handleReactionReceived(payload: ReactionReceivedPayload): void {
+    const entry = this.remoteAvatars.get(payload.fromSessionId)
+    if (!entry) {
+      return
+    }
+    entry.reaction.show(payload.codepoint, this.time.now)
+  }
+
   /** Where on the page the centre of the zone with this label is (end-to-end tests only: a canvas has nothing to find it by). */
   private zonePagePoint(label: string): { x: number, y: number } | undefined {
     const zone = this.privateZones.find(candidate => candidate.label === label)
@@ -862,6 +926,8 @@ export class OfficeScene extends Phaser.Scene {
       entry.renderY += (entry.avatar.y - entry.renderY) * factor
       entry.view.setPosition(entry.renderX, entry.renderY)
       entry.nameLabel.setPosition(entry.renderX, entry.renderY)
+      entry.reaction.setPosition(entry.renderX, entry.renderY)
+      entry.reaction.update(this.time.now)
     }
   }
 
@@ -925,8 +991,9 @@ export class OfficeScene extends Phaser.Scene {
     const nameLabel = new AvatarNameLabel(this, avatar.x, avatar.y, state.displayName)
     nameLabel.setPresence(state.presence)
     nameLabel.setSpeaking(state.speaking ?? false)
+    const reaction = new AvatarReaction(this, avatar.x, avatar.y)
 
-    this.remoteAvatars.set(sessionId, { avatar, view, nameLabel, presence: state.presence, displayName: state.displayName, renderX: avatar.x, renderY: avatar.y, hasCustomAppearance: false })
+    this.remoteAvatars.set(sessionId, { avatar, view, nameLabel, reaction, presence: state.presence, displayName: state.displayName, renderX: avatar.x, renderY: avatar.y, hasCustomAppearance: false })
 
     // Fire-and-forget: starts out looking like a plain spriteType avatar (above) and swaps to
     // the composed appearance once ready, rather than blocking the avatar's first appearance on
@@ -1009,6 +1076,7 @@ export class OfficeScene extends Phaser.Scene {
     const entry = this.remoteAvatars.get(sessionId)
     entry?.view.destroy()
     entry?.nameLabel.destroy()
+    entry?.reaction.destroy()
     if (entry?.hasCustomAppearance) {
       for (const motionState of Object.keys(MOTION_STATE_ANIMATIONS) as AvatarMotionState[]) {
         for (const direction of Object.keys(AVATAR_FRAME_RANGES) as AvatarDirection[]) {
@@ -1041,6 +1109,18 @@ export class OfficeScene extends Phaser.Scene {
     if (event.code === 'KeyB') {
       if (!event.repeat) {
         void this.toggleBusyPresence()
+      }
+      return
+    }
+
+    const reactionSlot = reactionSlotFromKeyEvent(event)
+    if (reactionSlot !== undefined) {
+      if (this.officeInputBlocked() || isTypingTarget(event.target)) {
+        return
+      }
+      const codepoint = emojiFavoritesState.getSlot(reactionSlot)
+      if (codepoint) {
+        this.triggerLocalReaction(codepoint)
       }
       return
     }

@@ -15,6 +15,12 @@ export const directionSchema = v.picklist(AVATAR_DIRECTIONS)
 export const motionStateSchema = v.picklist(AVATAR_MOTION_STATES)
 export const spriteTypeSchema = v.picklist(AVATAR_SPRITE_TYPES)
 export const presenceSchema = v.picklist(AVATAR_PRESENCES)
+/** Normalized lowercase hex emoji codepoint or hyphen-joined sequence (e.g. `1f44d`, `1f468-200d-1f4bb`). */
+export const reactionCodepointSchema = v.pipe(
+  v.string(),
+  v.maxLength(64),
+  v.regex(/^[0-9a-f]{1,6}(?:-[0-9a-f]{1,6})*$/),
+)
 
 export const positionSchema = v.object({ x: finiteNumber, y: finiteNumber })
 export type Position = v.InferOutput<typeof positionSchema>
@@ -80,6 +86,16 @@ export const OFFICE_MESSAGES = {
   interactionReceived: {
     direction: 'toClient',
     schema: v.object({ kind: v.picklist(INTERACTION_KINDS), fromSessionId: v.string(), fromDisplayName: v.string() }),
+  },
+  /** Ephemeral emoji reaction triggered by a participant. */
+  sendReaction: {
+    direction: 'toServer',
+    schema: v.object({ codepoint: reactionCodepointSchema }),
+  },
+  /** The server broadcasts a validated reaction to the other participants in the room. */
+  reactionReceived: {
+    direction: 'toClient',
+    schema: v.object({ fromSessionId: v.string(), codepoint: reactionCodepointSchema }),
   },
   /** Where the server placed this person on joining (issue #254). */
   spawn: {

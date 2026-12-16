@@ -1,6 +1,11 @@
 import type { Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
+export interface ActiveReaction {
+  name: string
+  codepoint: string
+}
+
 interface E2eHook {
   teleport: (x: number, y: number) => void
   position: () => { x: number, y: number }
@@ -9,6 +14,7 @@ interface E2eHook {
   spotlightZone: () => string | undefined
   zoneName: () => string | undefined
   speakingNames: () => string[]
+  activeReactions: () => ActiveReaction[]
   zonePoint: (label: string) => { x: number, y: number } | undefined
 }
 
@@ -80,6 +86,11 @@ export async function hoverZone(page: Page, label: string): Promise<void> {
 /** The names of the people whose avatar shows a speech bubble right now. */
 export async function speakingNames(page: Page): Promise<string[]> {
   return page.evaluate(() => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.speakingNames())
+}
+
+/** The participant names and emoji codepoints currently showing a reaction over their avatar. */
+export async function activeReactions(page: Page): Promise<ActiveReaction[]> {
+  return page.evaluate(() => (window as unknown as { __kangeikaiE2E: E2eHook }).__kangeikaiE2E.activeReactions())
 }
 
 export const muteButton = (page: Page) => page.getByRole('button', { name: 'Microphone', exact: true })

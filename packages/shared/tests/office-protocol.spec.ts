@@ -123,6 +123,8 @@ describe('the office protocol table', () => {
     setSpeaking: { speaking: true },
     interaction: { kind: 'hello', targetSessionId: 'abc' },
     interactionReceived: { kind: 'attention', fromSessionId: 'abc', fromDisplayName: 'Ana' },
+    sendReaction: { codepoint: '1f44d' },
+    reactionReceived: { fromSessionId: 'abc', codepoint: '1f44d' },
     spawn: { x: 300, y: 2300 },
     correctPosition: { x: 1, y: 2 },
     sessionProof: { proof: 'signature' },
@@ -164,6 +166,43 @@ describe('the office protocol table', () => {
   it('declares a direction for every message', () => {
     for (const message of Object.values(OFFICE_MESSAGES))
       expect(['toServer', 'toClient']).toContain(message.direction)
+  })
+})
+
+describe('reaction protocol payloads', () => {
+  it('accepts simple and hyphen-joined lowercase hexadecimal codepoints', () => {
+    for (const codepoint of ['1f44d', '1f468-200d-1f4bb', '2764-fe0f']) {
+      expect(parseOfficeMessage('sendReaction', { codepoint })).toEqual({ codepoint })
+      expect(parseOfficeMessage('reactionReceived', { fromSessionId: 'session-1', codepoint })).toEqual({
+        fromSessionId: 'session-1',
+        codepoint,
+      })
+    }
+  })
+
+  it('rejects non-normalized, empty, or non-hexadecimal codepoints', () => {
+    for (const bad of ['', '1F44D', ' 1f44d', '1f44d ', '-1f44d', '1f44d-', '1f44d--200d', 'thumbsup', '👍']) {
+      expect(parseOfficeMessage('sendReaction', { codepoint: bad })).toBeUndefined()
+      expect(parseOfficeMessage('reactionReceived', { fromSessionId: 'session-1', codepoint: bad })).toBeUndefined()
+    }
+  })
+
+  it('enforces a 64-character maximum length and 1-6 hex digits per segment', () => {
+    const exactMaxLength = `${'1f44d-'.repeat(10)}1f44`
+    expect(exactMaxLength).toHaveLength(64)
+    expect(parseOfficeMessage('sendReaction', { codepoint: '10ffff' })).toEqual({ codepoint: '10ffff' })
+    expect(parseOfficeMessage('sendReaction', { codepoint: exactMaxLength })).toEqual({ codepoint: exactMaxLength })
+
+    const overMaxLength = `${'1f44d-'.repeat(10)}1f44d`
+    expect(overMaxLength).toHaveLength(65)
+    for (const bad of ['1234567', '1f44d-1234567', overMaxLength, `1f44d-${'a'.repeat(100)}`]) {
+      expect(parseOfficeMessage('sendReaction', { codepoint: bad })).toBeUndefined()
+      expect(parseOfficeMessage('reactionReceived', { fromSessionId: 'session-1', codepoint: bad })).toBeUndefined()
+    }
+  })
+
+  it('rejects reactionReceived when fromSessionId is missing', () => {
+    expect(parseOfficeMessage('reactionReceived', { codepoint: '1f44d' })).toBeUndefined()
   })
 })
 

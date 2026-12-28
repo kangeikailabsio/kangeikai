@@ -19,6 +19,8 @@ export default antfu(
       '.claude/**',
       // The Impeccable design skill's local working files (sketches, caches); git-ignored.
       '**/.impeccable/**',
+      // graphify's generated knowledge graph (graph.json, manifest.json); versioned, not source.
+      'graphify-out/**',
     ],
   },
   {

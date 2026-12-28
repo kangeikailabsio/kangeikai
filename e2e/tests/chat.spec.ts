@@ -419,7 +419,7 @@ test('when the peer disconnects, the history stays readable with a warning and s
   await ana.context.close()
 })
 
-test('when local user is Busy, Messages collapses and is disabled, DM triggers are disabled, People stays accessible, and no Global, zone or DM messages arrive', async ({ browser }) => {
+test('when local user is Busy, Messages collapses and is disabled, DM triggers are disabled, People stays accessible, Global and zone messages do not arrive, and DM sending is blocked', async ({ browser }) => {
   const ana = await newPlayer(browser, 'LocalBusyAna')
   const bruno = await newPlayer(browser, 'LocalBusyBruno')
   await enterTheOffice(ana.page)
@@ -451,7 +451,7 @@ test('when local user is Busy, Messages collapses and is disabled, DM triggers a
     await ana.page.keyboard.press('Escape')
   })
 
-  await test.step('messages sent while Ana is Busy (Global, zone and DM) do not reach Ana', async () => {
+  await test.step('Global and zone messages sent while Ana is Busy do not reach Ana, and DM sending is blocked on the sender UI', async () => {
     await openGlobal(bruno.page)
     await bruno.page.getByRole('textbox', { name: 'Message' }).fill('global while busy')
     await bruno.page.getByRole('button', { name: 'Send' }).click()

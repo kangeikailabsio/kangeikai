@@ -29,6 +29,49 @@ test('the sidebar has two independent accordions: People open, Messages closed',
     await expect(page.locator('#messages-panel')).toBeHidden()
   })
 
+  await test.step('People sizes to its content and keeps Messages pinned directly below', async () => {
+    const sidebarBox = await page.locator('.members-sidebar').boundingBox()
+    const peopleBox = await page.locator('.people-accordion').boundingBox()
+    const messagesHeaderBox = await page.locator('.members-header', { has: messages }).boundingBox()
+    const bodyMetrics = await page.locator('.members-body').evaluate(el => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }))
+    expect(sidebarBox).not.toBeNull()
+    expect(peopleBox).not.toBeNull()
+    expect(messagesHeaderBox).not.toBeNull()
+    expect(bodyMetrics.scrollHeight).toBeLessThanOrEqual(bodyMetrics.clientHeight)
+    expect(peopleBox!.height).toBeLessThanOrEqual(sidebarBox!.height / 2 + 1)
+    expect(Math.abs(messagesHeaderBox!.y - (peopleBox!.y + peopleBox!.height))).toBeLessThanOrEqual(2)
+    expect(messagesHeaderBox!.y + messagesHeaderBox!.height).toBeLessThan(sidebarBox!.y + sidebarBox!.height - 100)
+  })
+
+  await test.step('People caps at 50% of drawer height and scrolls vertically on overflow', async () => {
+    const originalViewport = page.viewportSize()
+    await page.setViewportSize({ width: originalViewport?.width ?? 1280, height: 220 })
+    await expect.poll(async () => (await page.locator('.members-sidebar').boundingBox())?.height).toBe(220)
+
+    const sidebarBox = await page.locator('.members-sidebar').boundingBox()
+    const peopleBox = await page.locator('.people-accordion').boundingBox()
+    const messagesHeaderBox = await page.locator('.members-header', { has: messages }).boundingBox()
+    const bodyMetrics = await page.locator('.members-body').evaluate(el => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    }))
+    expect(sidebarBox).not.toBeNull()
+    expect(peopleBox).not.toBeNull()
+    expect(messagesHeaderBox).not.toBeNull()
+    expect(peopleBox!.height).toBeLessThanOrEqual(sidebarBox!.height / 2 + 1)
+    expect(bodyMetrics.clientHeight).toBeGreaterThan(0)
+    expect(bodyMetrics.scrollHeight).toBeGreaterThan(bodyMetrics.clientHeight)
+    await expect(page.locator('.members-body')).toHaveCSS('overflow-y', 'auto')
+    expect(Math.abs(messagesHeaderBox!.y - (peopleBox!.y + peopleBox!.height))).toBeLessThanOrEqual(2)
+
+    if (originalViewport)
+      await page.setViewportSize(originalViewport)
+    await expect.poll(async () => (await page.locator('.members-sidebar').boundingBox())?.height).toBe(originalViewport?.height ?? 720)
+  })
+
   await test.step('both can be open at once, each with its own scroll', async () => {
     await messages.click()
     await expect(messages).toHaveAttribute('aria-expanded', 'true')
@@ -37,6 +80,9 @@ test('the sidebar has two independent accordions: People open, Messages closed',
     await expect(page.getByRole('button', { name: 'Global' })).toBeVisible()
     await expect(page.locator('.members-body')).toHaveCSS('overflow-y', 'auto')
     await expect(page.locator('.messages-scroll')).toHaveCSS('overflow-y', 'auto')
+    const peopleBox = await page.locator('.people-accordion').boundingBox()
+    const messagesHeaderBox = await page.locator('.members-header', { has: messages }).boundingBox()
+    expect(Math.abs(messagesHeaderBox!.y - (peopleBox!.y + peopleBox!.height))).toBeLessThanOrEqual(2)
     await people.click()
     await expect(people).toHaveAttribute('aria-expanded', 'false')
     await expect(messages).toHaveAttribute('aria-expanded', 'true')
@@ -189,7 +235,7 @@ test('inside a private zone the list shows Global, the zone room by its label, a
 
   await test.step('an open zone room goes back to the list on leaving', async () => {
     await teleport(page, privateZoneCenter('desk-01'))
-    await page.getByRole('button', { name: label }).click()
+    await page.locator('#messages-panel').getByRole('button', { name: label }).click()
     await expect(page.getByRole('heading', { name: label })).toBeVisible()
     await teleport(page, OUTSIDE_ZONES)
     await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0)
@@ -211,15 +257,15 @@ test('a zone message reaches only who is in the zone, and coming back shows the 
   await openMessages(ana.page)
   await openMessages(bruno.page)
   await openMessages(carla.page)
-  await ana.page.getByRole('button', { name: label }).click()
-  await bruno.page.getByRole('button', { name: label }).click()
+  await ana.page.locator('#messages-panel').getByRole('button', { name: label }).click()
+  await bruno.page.locator('#messages-panel').getByRole('button', { name: label }).click()
 
   await test.step('sent right after entering, the message is not dropped and reaches the zone only', async () => {
     await ana.page.getByRole('textbox', { name: 'Message' }).fill('only the desk')
     await ana.page.getByRole('button', { name: 'Send' }).click()
     await expect(ana.page.locator('.message-text', { hasText: 'only the desk' })).toBeVisible()
     await expect(bruno.page.locator('.message-text', { hasText: 'only the desk' })).toBeVisible()
-    await expect(carla.page.getByRole('button', { name: label })).toHaveCount(0)
+    await expect(carla.page.locator('#messages-panel').getByRole('button', { name: label })).toHaveCount(0)
     await carla.page.getByRole('button', { name: 'Global' }).click()
     await expect(carla.page.locator('.message')).toHaveCount(0)
   })
@@ -228,7 +274,7 @@ test('a zone message reaches only who is in the zone, and coming back shows the 
     await teleport(ana.page, OUTSIDE_ZONES)
     await expect(ana.page.getByRole('button', { name: 'Back' })).toHaveCount(0)
     await teleport(ana.page, desk)
-    await ana.page.getByRole('button', { name: label }).click()
+    await ana.page.locator('#messages-panel').getByRole('button', { name: label }).click()
     await expect(ana.page.locator('.message-text', { hasText: 'only the desk' })).toBeVisible()
   })
   await ana.context.close()
@@ -270,7 +316,7 @@ test('global and zone messages do not show unread indicators', async ({ browser 
   await test.step('receiving a zone message with Messages collapsed shows no dot or badge', async () => {
     await bruno.page.getByRole('button', { name: 'Messages', exact: true }).click()
     await ana.page.getByRole('button', { name: 'Back' }).click()
-    await ana.page.getByRole('button', { name: label }).click()
+    await ana.page.locator('#messages-panel').getByRole('button', { name: label }).click()
     await ana.page.getByRole('textbox', { name: 'Message' }).fill('zone ping')
     await ana.page.getByRole('button', { name: 'Send' }).click()
     await expect(ana.page.locator('.message-text', { hasText: 'zone ping' })).toBeVisible()
@@ -279,7 +325,7 @@ test('global and zone messages do not show unread indicators', async ({ browser 
     await expect(bruno.page.getByRole('button', { name: 'Messages', exact: true }).locator('.unread-badge')).toHaveCount(0)
 
     await bruno.page.getByRole('button', { name: 'Messages', exact: true }).click()
-    await expect(bruno.page.getByRole('button', { name: label }).locator('.room-preview', { hasText: 'zone ping' })).toBeVisible()
+    await expect(bruno.page.locator('#messages-panel').getByRole('button', { name: label }).locator('.room-preview', { hasText: 'zone ping' })).toBeVisible()
     await expect(bruno.page.locator('.room-row .unread-badge')).toHaveCount(0)
     await expect(bruno.page.getByRole('button', { name: 'Messages', exact: true }).locator('.unread-badge')).toHaveCount(0)
     await expect(brunoPeople.locator('.unread-dot')).toHaveCount(0)

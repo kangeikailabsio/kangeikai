@@ -418,3 +418,77 @@ test('when the peer disconnects, the history stays readable with a warning and s
   await expect(ana.page.locator('.room-row .room-title')).toHaveText(['Global', 'DmGoneBruno'])
   await ana.context.close()
 })
+
+test('when local user is Busy, Messages collapses and is disabled, DM triggers are disabled, People stays accessible, and no Global, zone or DM messages arrive', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'LocalBusyAna')
+  const bruno = await newPlayer(browser, 'LocalBusyBruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  const label = privateZoneLabel('desk-01')
+  const desk = privateZoneCenter('desk-01')
+  await teleport(ana.page, desk)
+  await teleport(bruno.page, desk)
+
+  await openMessages(ana.page)
+  const anaPeopleToggle = ana.page.getByRole('button', { name: /^People \(/ })
+  const anaMessagesToggle = ana.page.getByRole('button', { name: 'Messages', exact: true })
+  const anaDmIcon = ana.page.getByRole('button', { name: 'Message LocalBusyBruno', exact: true })
+  await expect(anaMessagesToggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(ana.page.locator('#messages-panel')).toBeVisible()
+
+  await test.step('entering Busy collapses and disables Messages and disables DM triggers while People remains accessible', async () => {
+    await ana.page.getByRole('button', { name: 'Busy', exact: true }).click()
+    await expect(anaMessagesToggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(anaMessagesToggle).toBeDisabled()
+    await expect(ana.page.locator('#messages-panel')).toBeHidden()
+    await expect(anaDmIcon).toBeDisabled()
+    await expect(anaPeopleToggle).toBeVisible()
+    await expect(anaPeopleToggle).toHaveAttribute('aria-expanded', 'true')
+
+    await ana.page.getByRole('button', { name: /^LocalBusyBruno / }).click()
+    await expect(profileOf(ana.page)).toBeVisible()
+    await expect(profileOf(ana.page).getByRole('button', { name: 'Message', exact: true })).toBeDisabled()
+    await ana.page.keyboard.press('Escape')
+  })
+
+  await test.step('messages sent while Ana is Busy (Global, zone and DM) do not reach Ana', async () => {
+    await openGlobal(bruno.page)
+    await bruno.page.getByRole('textbox', { name: 'Message' }).fill('global while busy')
+    await bruno.page.getByRole('button', { name: 'Send' }).click()
+    await expect(bruno.page.locator('.message-text', { hasText: 'global while busy' })).toBeVisible()
+
+    await bruno.page.getByRole('button', { name: 'Back' }).click()
+    await bruno.page.getByRole('button', { name: label }).click()
+    await bruno.page.getByRole('textbox', { name: 'Message' }).fill('zone while busy')
+    await bruno.page.getByRole('button', { name: 'Send' }).click()
+    await expect(bruno.page.locator('.message-text', { hasText: 'zone while busy' })).toBeVisible()
+
+    await bruno.page.getByRole('button', { name: 'Message LocalBusyAna', exact: true }).click()
+    await expect(bruno.page.getByRole('status').filter({ hasText: 'LocalBusyAna is busy' })).toBeVisible()
+    await expect(bruno.page.getByRole('button', { name: 'Send' })).toBeDisabled()
+  })
+
+  await test.step('leaving Busy re-enables Messages and DM triggers, and missed messages do not appear', async () => {
+    await ana.page.getByRole('button', { name: 'Busy', exact: true }).click()
+    await expect(anaMessagesToggle).toBeEnabled()
+    await expect(anaDmIcon).toBeEnabled()
+    await expect(ana.page.getByRole('button', { name: 'People', exact: true }).locator('.unread-dot')).toHaveCount(0)
+
+    await anaMessagesToggle.click()
+    await expect(anaMessagesToggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(ana.page.locator('.room-row .room-title')).toHaveText(['Global', label])
+
+    await ana.page.getByRole('button', { name: 'Global' }).click()
+    await expect(ana.page.locator('.message')).toHaveCount(0)
+    await ana.page.getByRole('button', { name: 'Back' }).click()
+
+    await ana.page.getByRole('button', { name: label }).click()
+    await expect(ana.page.locator('.message')).toHaveCount(0)
+
+    await ana.page.getByRole('button', { name: /^LocalBusyBruno / }).click()
+    await expect(profileOf(ana.page).getByRole('button', { name: 'Message', exact: true })).toBeEnabled()
+  })
+
+  await ana.context.close()
+  await bruno.context.close()
+})

@@ -160,7 +160,7 @@
     min-height: 0;
   }
 
-  /* Open sections share the height left; each scrolls on its own. */
+  /* Open sections fill the height left by default (Messages); People overrides this below. */
   .accordion.expanded {
     flex: 1 1 0;
   }

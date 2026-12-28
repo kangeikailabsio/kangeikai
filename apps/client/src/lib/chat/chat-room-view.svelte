@@ -16,12 +16,17 @@
   // Whether the list was at the bottom before the last message landed: only then does it follow.
   let following = true
 
+  // The length stops changing once the FIFO cap is reached, so the last message is what signals news.
+  const lastId = $derived(messages.at(-1)?.id)
+
   $effect.pre(() => {
+    void lastId
     void messages.length
     following = list ? isNearBottom(list) : true
   })
 
   $effect(() => {
+    void lastId
     void messages.length
     if (list && following)
       list.scrollTop = list.scrollHeight

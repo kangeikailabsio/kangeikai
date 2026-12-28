@@ -53,7 +53,7 @@
 
 {#if open}
   <aside class='members-sidebar' aria-label='Sidebar'>
-    <section class='accordion' class:expanded={peopleExpanded}>
+    <section class='accordion people-accordion' class:expanded={peopleExpanded}>
       <h2 class='members-header'>
         <button type='button' class='accordion-toggle' aria-expanded={peopleExpanded} aria-controls='people-panel' onclick={() => (peopleExpanded = !peopleExpanded)}>
           <span>People ({rosterState.people.length})</span>
@@ -165,7 +165,14 @@
     flex: 1 1 0;
   }
 
+  /* People sizes to its content up to half the drawer; Messages stays pinned below it. */
+  .people-accordion.expanded {
+    flex: 0 1 auto;
+    max-height: 50%;
+  }
+
   .members-header {
+    flex-shrink: 0;
     margin: 0;
     border-bottom: 1px solid var(--ink-3);
     font-size: var(--text-title);
@@ -200,6 +207,7 @@
   }
 
   .members-body {
+    flex: 0 1 auto;
     overflow-y: auto;
   }
 

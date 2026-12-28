@@ -1,16 +1,16 @@
 <script lang='ts'>
-  import type { ChatMessage, ChatRoomKey } from '$lib/chat/chat-model'
+  import type { ChatMessage } from '$lib/chat/chat-model'
   import ChatComposer from '$lib/chat/chat-composer.svelte'
-  import { isNearBottom, roomTitle } from '$lib/chat/chat-model'
+  import { isNearBottom } from '$lib/chat/chat-model'
 
   interface Props {
-    roomKey: ChatRoomKey
+    title: string
     messages: readonly ChatMessage[]
     onBack: () => void
     onSend: (text: string) => void
   }
 
-  const { roomKey, messages, onBack, onSend }: Props = $props()
+  const { title, messages, onBack, onSend }: Props = $props()
 
   let list = $state<HTMLElement>()
   // Whether the list was at the bottom before the last message landed: only then does it follow.
@@ -38,10 +38,10 @@
 <div class='room-view'>
   <div class='room-header'>
     <button type='button' class='room-back' aria-label='Back' title='Back' onclick={onBack}>&lt;</button>
-    <h3 class='room-name'>{roomTitle(roomKey)}</h3>
+    <h3 class='room-name'>{title}</h3>
   </div>
   <!-- Plain text only: a message is never parsed as HTML. -->
-  <ol class='messages' bind:this={list} aria-label='Messages in {roomTitle(roomKey)}'>
+  <ol class='messages' bind:this={list} aria-label='Messages in {title}'>
     {#each messages as message (message.id)}
       <li class='message'>
         <span class='message-meta'>

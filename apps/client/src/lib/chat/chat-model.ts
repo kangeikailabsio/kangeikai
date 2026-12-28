@@ -88,7 +88,8 @@ export function sortRooms(rooms: ChatRooms): ChatRoomSummary[] {
   const dms = keys
     .filter(key => key.startsWith('dm:'))
     .sort((a, b) => (rooms[b]?.at(-1)?.timestamp ?? 0) - (rooms[a]?.at(-1)?.timestamp ?? 0))
-  return [GLOBAL_ROOM_KEY, ...zones, ...dms].map(summary)
+  const ordered: ChatRoomKey[] = [GLOBAL_ROOM_KEY, ...zones, ...dms]
+  return ordered.map(summary)
 }
 
 /** The title shown for a room. Only `global` has a fixed name; other rooms are named by their callers. */

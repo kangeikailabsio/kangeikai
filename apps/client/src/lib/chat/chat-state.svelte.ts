@@ -1,6 +1,6 @@
-import type { ChatRoomKey, ChatRooms, ChatZone, DmNames, UnreadCounts } from '$lib/chat/chat-model'
+import type { ChatRoomKey, ChatRooms, ChatZone, DmNames, LastViewedAt, UnreadCounts } from '$lib/chat/chat-model'
 import type { RoomConnection } from '$lib/network/room-connection'
-import { appendMessage, clearUnread, dmRoomKey, ensureRoom, isRoomViewed, openRoomAfterZoneChange, peerOf, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, zoneRoomKey } from '$lib/chat/chat-model'
+import { appendMessage, clearUnread, dmRoomKey, ensureRoom, hasUnseenMessage, isRoomViewed, markRoomViewed, openRoomAfterZoneChange, peerOf, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, zoneRoomKey } from '$lib/chat/chat-model'
 
 /**
  * Reactive bridge between `RoomConnection` and the chat components. The rules (room keys, order,
@@ -15,13 +15,22 @@ function createChatState() {
   let currentZone = $state<ChatZone | undefined>()
   let membersOpen = $state(false)
   let messagesExpanded = $state(false)
+  let busy = $state(false)
   let unread = $state<UnreadCounts>({})
+  let lastViewedAt = $state<LastViewedAt>({})
   let dmNames = $state<DmNames>({})
   let connection: RoomConnection | undefined
 
   function clearActiveRoomUnread(): void {
     if (openRoom && isRoomViewed(membersOpen, messagesExpanded, openRoom, openRoom))
       unread = clearUnread(unread, openRoom)
+  }
+
+  function markActiveRoomViewed(): void {
+    if (openRoom && isRoomViewed(membersOpen, messagesExpanded, openRoom, openRoom)) {
+      const lastTimestamp = rooms[openRoom]?.at(-1)?.timestamp ?? 0
+      lastViewedAt = markRoomViewed(lastViewedAt, openRoom, lastTimestamp)
+    }
   }
 
   return {
@@ -40,11 +49,21 @@ function createChatState() {
     unreadOf(key: ChatRoomKey): number {
       return key.startsWith('dm:') ? (unread[key] ?? 0) : 0
     },
+    /** Last viewed message timestamp by room key. */
+    get lastViewedAt(): LastViewedAt {
+      return lastViewedAt
+    },
+    /** Whether a room has a message newer than the last time its chat context was exited. */
+    hasUnseen(key: ChatRoomKey): boolean {
+      return hasUnseenMessage(rooms[key]?.at(-1), lastViewedAt, key)
+    },
     /** Whether the sidebar is open; shared so unread DM counts clear only when actually visible. */
     get membersOpen(): boolean {
       return membersOpen
     },
     set membersOpen(value: boolean) {
+      if (!value)
+        markActiveRoomViewed()
       membersOpen = value
       clearActiveRoomUnread()
     },
@@ -53,8 +72,25 @@ function createChatState() {
       return messagesExpanded
     },
     set messagesExpanded(value: boolean) {
+      if (busy) {
+        markActiveRoomViewed()
+        messagesExpanded = false
+        return
+      }
+      if (!value)
+        markActiveRoomViewed()
       messagesExpanded = value
       clearActiveRoomUnread()
+    },
+    /** Whether the local user is in Busy mode; blocks expanding Messages, opening rooms/DMs, sending and receiving. */
+    get busy(): boolean {
+      return busy
+    },
+    /** Updates the local Busy state, collapsing Messages when entering Busy. */
+    setBusy(value: boolean): void {
+      busy = value
+      if (value)
+        messagesExpanded = false
     },
     /** The rooms to list: `global`, the room of the zone the person is in, then private ones. */
     get roomList() {
@@ -66,20 +102,31 @@ function createChatState() {
     },
     /** Follows the local person's place: the zone's room appears on entering and goes away on leaving. */
     setZone(zone: ChatZone | undefined): void {
+      const nextOpen = openRoomAfterZoneChange(openRoom, zone)
+      if (nextOpen !== openRoom)
+        markActiveRoomViewed()
       currentZone = zone
-      openRoom = openRoomAfterZoneChange(openRoom, zone)
+      openRoom = nextOpen
     },
     /** The room whose conversation is on screen; `undefined` while the list is. */
     get openRoom(): ChatRoomKey | undefined {
       return openRoom
     },
     open(key: ChatRoomKey): void {
+      if (busy)
+        return
+      if (openRoom !== key)
+        markActiveRoomViewed()
       openRoom = key
       clearActiveRoomUnread()
     },
     /** Opens the conversation with `peerSessionId` (creating it empty if new), with Messages expanded. */
     openDm(peerSessionId: string, name: string): void {
+      if (busy)
+        return
       const key = dmRoomKey(peerSessionId)
+      if (openRoom !== key)
+        markActiveRoomViewed()
       dmNames = { ...dmNames, [peerSessionId]: name }
       rooms = ensureRoom(rooms, key)
       openRoom = key
@@ -87,6 +134,7 @@ function createChatState() {
       clearActiveRoomUnread()
     },
     back(): void {
+      markActiveRoomViewed()
       openRoom = undefined
     },
     /**
@@ -94,6 +142,8 @@ function createChatState() {
      * once the server echoes it back; any other room is ignored here.
      */
     send(key: ChatRoomKey, text: string): void {
+      if (busy)
+        return
       const peer = peerOf(key)
       if (peer !== undefined)
         connection?.sendChatMessage({ scope: 'dm', targetSessionId: peer, text })
@@ -106,6 +156,8 @@ function createChatState() {
     connect(roomConnection: RoomConnection): () => void {
       connection = roomConnection
       const off = roomConnection.onChatMessageReceived((payload) => {
+        if (busy)
+          return
         // Remember who a private conversation is with, for when they are no longer on the roster.
         if (payload.scope === 'dm' && payload.fromSessionId !== roomConnection.sessionId)
           dmNames = { ...dmNames, [payload.fromSessionId]: payload.fromDisplayName }
@@ -130,7 +182,9 @@ function createChatState() {
       currentZone = undefined
       membersOpen = false
       messagesExpanded = false
+      busy = false
       unread = {}
+      lastViewedAt = {}
       dmNames = {}
     },
   }

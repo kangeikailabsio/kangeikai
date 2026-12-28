@@ -13,7 +13,12 @@ describe('placeOf', () => {
   })
 
   it('carries the group the zone counts under: every desk is in Desks', () => {
-    expect(placeOf(zones, { x: 50, y: 50 })).toEqual({ label: 'Desk 1', group: 'Desks' })
+    expect(placeOf(zones, { x: 50, y: 50 })).toEqual({ label: 'Desk 1', group: 'Desks', zoneId: 1 })
+  })
+
+  it('carries the id of the zone, and none on the open floor', () => {
+    expect(placeOf(zones, { x: 250, y: 50 })?.zoneId).toBe(2)
+    expect(placeOf(zones, { x: 150, y: 50 })?.zoneId).toBeUndefined()
   })
 
   it('is the open floor outside every zone', () => {
@@ -31,6 +36,7 @@ describe('samePlace', () => {
     expect(samePlace({ label: 'Desk 1', group: 'Desk 1' }, { label: 'Desk 1', group: 'Desk 1' })).toBe(true)
     expect(samePlace({ label: 'Desk 1', group: 'Desk 1' }, { label: 'Desk 2', group: 'Desk 2' })).toBe(false)
     expect(samePlace({ label: 'Desk 1', group: 'Desk 1' }, { label: 'Desk 1', group: 'Desks' })).toBe(false)
+    expect(samePlace({ label: 'Desk', group: 'Desks', zoneId: 1 }, { label: 'Desk', group: 'Desks', zoneId: 2 })).toBe(false)
     expect(samePlace(undefined, undefined)).toBe(true)
     expect(samePlace(undefined, { label: 'Desk 1', group: 'Desk 1' })).toBe(false)
   })

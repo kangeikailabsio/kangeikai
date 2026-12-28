@@ -1,5 +1,6 @@
 export * from './avatar'
 export * from './character'
+export * from './chat'
 export * from './close-codes'
 export * from './game-tables'
 export * from './movement'

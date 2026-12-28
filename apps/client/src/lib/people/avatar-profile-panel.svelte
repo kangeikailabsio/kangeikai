@@ -15,9 +15,11 @@
     onSayHello: (sessionId: string) => void
     /** "Chamar atenção" (issue #158) — sends a camera-shake + blocking-modal nudge to this sessionId. */
     onGetAttention: (sessionId: string) => void
+    /** "Message" — opens the private conversation with this person in the sidebar. */
+    onMessage: (sessionId: string, name: string) => void
   }
 
-  const { onGoTo, onToggleFollow, onSayHello, onGetAttention }: Props = $props()
+  const { onGoTo, onToggleFollow, onSayHello, onGetAttention, onMessage }: Props = $props()
 
   /**
    * `avatarProfileState.selected` is a sessionId, or the sentinel `'local'` for the player's own
@@ -128,6 +130,11 @@
         </button>
         <button type='button' class='action' onclick={() => onToggleFollow(person.sessionId)}>
           {followState.sessionId === person.sessionId ? 'Stop following' : 'Follow'}
+        </button>
+        <!-- Stays available while they are busy: the conversation opens read-only, and a busy
+             person can still be written to once they are available again. -->
+        <button type='button' class='action' onclick={() => onMessage(person.sessionId, person.name)}>
+          Message
         </button>
         <!-- Hidden while the viewed person is busy (#157's grill) — the server revalidates both
              sides' presence too, so this is just UX, not the actual guard. -->

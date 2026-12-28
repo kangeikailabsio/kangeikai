@@ -1,5 +1,5 @@
 import type { ChatMessage, ChatMessageReceived, ChatRooms } from '$lib/chat/chat-model'
-import { appendMessage, canSend, CHAT_HISTORY_LIMIT, clearUnread, composerHeight, composerKeyAction, formatUnreadBadge, isNearBottom, isRoomViewed, openRoomAfterZoneChange, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, UNREAD_BADGE_CAP, zoneRoomKey } from '$lib/chat/chat-model'
+import { appendMessage, canSend, CHAT_HISTORY_LIMIT, clearUnread, composerHeight, composerKeyAction, dmNotice, dmRoomKey, dmStatus, ensureRoom, formatUnreadBadge, isNearBottom, isRoomViewed, openRoomAfterZoneChange, peerOf, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, UNREAD_BADGE_CAP, zoneRoomKey } from '$lib/chat/chat-model'
 import { CHAT_MAX_MESSAGE_LENGTH } from '@kangeikai/shared'
 import { describe, expect, it } from 'vitest'
 
@@ -258,5 +258,61 @@ describe('formatUnreadBadge', () => {
     expect(formatUnreadBadge(UNREAD_BADGE_CAP)).toBe('99')
     expect(formatUnreadBadge(UNREAD_BADGE_CAP + 1)).toBe('99+')
     expect(formatUnreadBadge(10, 5)).toBe('5+')
+  })
+})
+
+describe('dm rooms', () => {
+  it('builds and reads the key of a private room', () => {
+    expect(dmRoomKey('b')).toBe('dm:b')
+    expect(peerOf('dm:b')).toBe('b')
+    expect(peerOf('global')).toBeUndefined()
+    expect(peerOf('zone:3')).toBeUndefined()
+  })
+
+  it('ensureRoom adds an empty room once and never mutates', () => {
+    const rooms: ChatRooms = { global: [message('1')] }
+    const next = ensureRoom(rooms, 'dm:b')
+    expect(next).toEqual({ 'global': [message('1')], 'dm:b': [] })
+    expect(rooms).toEqual({ global: [message('1')] })
+    expect(ensureRoom(next, 'dm:b')).toBe(next)
+  })
+
+  it('lists a private room after global and the zone, named by the other person', () => {
+    const rooms: ChatRooms = { 'global': [], 'dm:b': [], 'zone:7': [] }
+    const list = sortRooms(rooms, { id: 7, label: 'Sala A' }, { b: 'Bia' })
+    expect(list.map(room => room.key)).toEqual(['global', 'zone:7', 'dm:b'])
+    expect(list.map(room => room.title)).toEqual(['Global', 'Sala A', 'Bia'])
+    expect(roomTitle('dm:x')).toBe('Private message')
+  })
+})
+
+describe('dmStatus', () => {
+  const people = [
+    { sessionId: 'local', presence: 'available', isLocal: true },
+    { sessionId: 'b', presence: 'available', isLocal: false },
+    { sessionId: 'c', presence: 'busy', isLocal: false },
+  ]
+
+  it('is open for an available person while connected', () => {
+    expect(dmStatus('b', people, 'connected')).toBe('open')
+  })
+
+  it('is busy when the other person is busy and offline when they left the roster', () => {
+    expect(dmStatus('c', people, 'connected')).toBe('busy')
+    expect(dmStatus('z', people, 'connected')).toBe('offline')
+  })
+
+  it('puts our own connection first', () => {
+    expect(dmStatus('b', people, 'connecting')).toBe('reconnecting')
+    expect(dmStatus('z', people, 'disconnected')).toBe('reconnecting')
+  })
+})
+
+describe('dmNotice', () => {
+  it('has no notice when open and names the cause otherwise', () => {
+    expect(dmNotice('open', 'Bia')).toBeUndefined()
+    expect(dmNotice('busy', 'Bia')).toContain('Bia is busy')
+    expect(dmNotice('offline', 'Bia')).toContain('Bia is offline')
+    expect(dmNotice('reconnecting', 'Bia')).toContain('Reconnecting')
   })
 })

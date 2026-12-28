@@ -408,6 +408,8 @@ export class OfficeScene extends Phaser.Scene {
   private wasScreenShareOverlayExpanded = false
   /** Same edge-trigger care as `wasScreenShareOverlayExpanded`, for the "chamar atenção" (#158) blocking modal. */
   private wasAttentionModalOpen = false
+  /** Same edge-trigger care, for focus entering an input or textarea (the chat composer): a key held while focus moves there must not keep the avatar walking. */
+  private wasTyping = false
   /** The `spaces` layer's `private: true` objects, read once in `create()` (issue #151's spotlight needs the same zones `PrivateRoomController` already gets). */
   private privateZones: readonly PrivateZone[] = []
   private zoneSpotlight!: ZoneSpotlight
@@ -751,6 +753,11 @@ export class OfficeScene extends Phaser.Scene {
       this.clearWalkTargetMarker()
     }
     this.wasAttentionModalOpen = attentionModalOpen
+
+    const typing = isTypingTarget(document.activeElement)
+    if (typing && !this.wasTyping)
+      this.movementController.clear()
+    this.wasTyping = typing
 
     const manualIntent = this.officeInputBlocked()
       ? { direction: null, sprint: false }

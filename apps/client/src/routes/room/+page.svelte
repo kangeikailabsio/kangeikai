@@ -27,6 +27,7 @@
   import ScreenShareQualityPopover from '$lib/av/screen-share-quality-popover.svelte'
   import { ScreenShareQualityStore } from '$lib/av/screen-share-quality-store'
   import { composeCharacterSheets } from '$lib/character/compose-character'
+  import { chatState } from '$lib/chat/chat-state.svelte'
   import EntryForm from '$lib/entry/entry-form.svelte'
   import FpsDisplay from '$lib/game/fps-display.svelte'
   import { gameSessionState } from '$lib/game/games/game-session-state.svelte'
@@ -117,6 +118,7 @@
   let localPresence: AvatarPresence = $state('available')
   let membersOpen = $state(false)
   let unwireRoster: (() => void) | undefined
+  let unwireChat: (() => void) | undefined
   // Drives ConnectionStatusBanner — 'connecting' covers the SDK's own automatic reconnect
   // retries (RoomConnection's `onDrop`), 'disconnected' means those retries gave up and the
   // server has genuinely removed the session (issue #146: previously silent, so a dropped
@@ -238,6 +240,8 @@
     })
 
     rosterState.reset()
+    // A new join starts an empty history; an automatic reconnection (onDrop/onReconnect) keeps it.
+    chatState.reset()
     rosterState.setLocalName(profile.displayName)
     rosterState.setLocalSpriteType(profile.avatarType)
     rosterState.setLocalCharacterSelection(profile.character?.selection)
@@ -248,6 +252,7 @@
     attentionModalState.dismiss()
     game.events.on(ROOM_CONNECTION_READY_EVENT, (roomConnection: RoomConnection) => {
       unwireRoster = rosterState.connect(roomConnection)
+      unwireChat = chatState.connect(roomConnection)
       unwireConnectionStatus = roomConnection.onConnectionStateChange((state) => {
         connectionState = state
       })
@@ -317,8 +322,10 @@
           void goto(SIGN_IN_PATH)
       })
       unwireRoster?.()
+      unwireChat?.()
       unwireConnectionStatus?.()
       rosterState.reset()
+      chatState.reset()
       membersOpen = false
       avatarProfileState.close()
       followState.stop()
@@ -333,6 +340,7 @@
   onDestroy(() => {
     game?.destroy(true)
     unwireRoster?.()
+    unwireChat?.()
     unwireConnectionStatus?.()
   })
 

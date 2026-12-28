@@ -284,6 +284,7 @@
     game.events.on(LOCAL_PRESENCE_EVENT, (presence: AvatarPresence) => {
       localPresence = presence
       rosterState.setLocalPresence(presence)
+      chatState.setBusy(presence === 'busy')
     })
 
     game.events.on(ZONES_READY_EVENT, (zones: PrivateZone[]) => rosterState.setZones(zones))
@@ -508,8 +509,8 @@
       <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
       <ScreenShareOverlay />
       <BusyOverlay active={localPresence === 'busy'} />
-      <MembersSidebar open={chatState.membersOpen} {connectionState} />
-      <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} onMessage={openDirectMessage} />
+      <MembersSidebar open={chatState.membersOpen} {connectionState} busy={localPresence === 'busy'} />
+      <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} onMessage={openDirectMessage} localBusy={localPresence === 'busy'} />
       {#if gameSessionState.open}<PoolOverlay />{/if}
       <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->
       <div class='hud-corner'>

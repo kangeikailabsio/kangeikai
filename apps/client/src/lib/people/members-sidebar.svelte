@@ -18,9 +18,11 @@
     open: boolean
     /** Our own connection: a private conversation cannot send while it is down. */
     connectionState?: ConnectionState
+    /** Whether the local user is in Busy mode: collapses and disables Messages and DM triggers. */
+    busy?: boolean
   }
 
-  const { open, connectionState = 'connected' }: Props = $props()
+  const { open, connectionState = 'connected', busy = false }: Props = $props()
 
   // Each accordion opens and closes on its own: People starts open, Messages closed.
   let peopleExpanded = $state(true)
@@ -90,7 +92,14 @@
               </button>
               <!-- A sibling of the row, never inside it: buttons do not nest. Not offered for yourself. -->
               {#if !person.isLocal}
-                <button type='button' class='member-message' aria-label='Message {person.name}' title='Message {person.name}' onclick={() => chatState.openDm(person.sessionId, person.name)}>
+                <button
+                  type='button'
+                  class='member-message'
+                  aria-label='Message {person.name}'
+                  title={busy ? 'Turn off Busy to send a message' : `Message ${person.name}`}
+                  disabled={busy}
+                  onclick={() => chatState.openDm(person.sessionId, person.name)}
+                >
                   <PixelIcon name='chat' />
                 </button>
               {/if}
@@ -109,6 +118,8 @@
           aria-controls='messages-panel'
           aria-label='Messages'
           aria-describedby={messagesUnreadBadge ? 'messages-unread-desc' : undefined}
+          disabled={busy}
+          title={busy ? 'Turn off Busy to use Messages' : undefined}
           onclick={() => (chatState.messagesExpanded = !chatState.messagesExpanded)}
         >
           <span class='messages-heading'>
@@ -186,8 +197,13 @@
     cursor: pointer;
   }
 
-  .accordion-toggle:hover {
+  .accordion-toggle:hover:not(:disabled) {
     background: var(--ink-2);
+  }
+
+  .accordion-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   .accordion-panel {
@@ -238,8 +254,13 @@
     cursor: pointer;
   }
 
-  .member-message:hover {
+  .member-message:hover:not(:disabled) {
     background: var(--ink-2);
+  }
+
+  .member-message:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   .member-message:focus-visible {

@@ -15,6 +15,7 @@ function createChatState() {
   let currentZone = $state<ChatZone | undefined>()
   let membersOpen = $state(false)
   let messagesExpanded = $state(false)
+  let busy = $state(false)
   let unread = $state<UnreadCounts>({})
   let dmNames = $state<DmNames>({})
   let connection: RoomConnection | undefined
@@ -53,8 +54,22 @@ function createChatState() {
       return messagesExpanded
     },
     set messagesExpanded(value: boolean) {
+      if (busy) {
+        messagesExpanded = false
+        return
+      }
       messagesExpanded = value
       clearActiveRoomUnread()
+    },
+    /** Whether the local user is in Busy mode; blocks expanding Messages, opening rooms/DMs, sending and receiving. */
+    get busy(): boolean {
+      return busy
+    },
+    /** Updates the local Busy state, collapsing Messages when entering Busy. */
+    setBusy(value: boolean): void {
+      busy = value
+      if (value)
+        messagesExpanded = false
     },
     /** The rooms to list: `global`, the room of the zone the person is in, then private ones. */
     get roomList() {
@@ -74,11 +89,15 @@ function createChatState() {
       return openRoom
     },
     open(key: ChatRoomKey): void {
+      if (busy)
+        return
       openRoom = key
       clearActiveRoomUnread()
     },
     /** Opens the conversation with `peerSessionId` (creating it empty if new), with Messages expanded. */
     openDm(peerSessionId: string, name: string): void {
+      if (busy)
+        return
       const key = dmRoomKey(peerSessionId)
       dmNames = { ...dmNames, [peerSessionId]: name }
       rooms = ensureRoom(rooms, key)
@@ -94,6 +113,8 @@ function createChatState() {
      * once the server echoes it back; any other room is ignored here.
      */
     send(key: ChatRoomKey, text: string): void {
+      if (busy)
+        return
       const peer = peerOf(key)
       if (peer !== undefined)
         connection?.sendChatMessage({ scope: 'dm', targetSessionId: peer, text })
@@ -106,6 +127,8 @@ function createChatState() {
     connect(roomConnection: RoomConnection): () => void {
       connection = roomConnection
       const off = roomConnection.onChatMessageReceived((payload) => {
+        if (busy)
+          return
         // Remember who a private conversation is with, for when they are no longer on the roster.
         if (payload.scope === 'dm' && payload.fromSessionId !== roomConnection.sessionId)
           dmNames = { ...dmNames, [payload.fromSessionId]: payload.fromDisplayName }
@@ -130,6 +153,7 @@ function createChatState() {
       currentZone = undefined
       membersOpen = false
       messagesExpanded = false
+      busy = false
       unread = {}
       dmNames = {}
     },

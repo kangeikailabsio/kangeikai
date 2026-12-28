@@ -17,9 +17,11 @@
     onGetAttention: (sessionId: string) => void
     /** "Message" — opens the private conversation with this person in the sidebar. */
     onMessage: (sessionId: string, name: string) => void
+    /** Whether the local user is in Busy mode: disables the Message action. */
+    localBusy?: boolean
   }
 
-  const { onGoTo, onToggleFollow, onSayHello, onGetAttention, onMessage }: Props = $props()
+  const { onGoTo, onToggleFollow, onSayHello, onGetAttention, onMessage, localBusy = false }: Props = $props()
 
   /**
    * `avatarProfileState.selected` is a sessionId, or the sentinel `'local'` for the player's own
@@ -132,8 +134,9 @@
           {followState.sessionId === person.sessionId ? 'Stop following' : 'Follow'}
         </button>
         <!-- Stays available while they are busy: the conversation opens read-only, and a busy
-             person can still be written to once they are available again. -->
-        <button type='button' class='action' onclick={() => onMessage(person.sessionId, person.name)}>
+             person can still be written to once they are available again. Disabled only while
+             the local user is busy. -->
+        <button type='button' class='action' disabled={localBusy} title={localBusy ? 'Turn off Busy to send a message' : undefined} onclick={() => onMessage(person.sessionId, person.name)}>
           Message
         </button>
         <!-- Hidden while the viewed person is busy (#157's grill) — the server revalidates both

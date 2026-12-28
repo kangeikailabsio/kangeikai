@@ -15,6 +15,7 @@ function createChatState() {
   let currentZone = $state<ChatZone | undefined>()
   let membersOpen = $state(false)
   let messagesExpanded = $state(false)
+  let busy = $state(false)
   let unread = $state<UnreadCounts>({})
   let dmNames = $state<DmNames>({})
   let connection: RoomConnection | undefined
@@ -53,8 +54,22 @@ function createChatState() {
       return messagesExpanded
     },
     set messagesExpanded(value: boolean) {
+      if (busy) {
+        messagesExpanded = false
+        return
+      }
       messagesExpanded = value
       clearActiveRoomUnread()
+    },
+    /** Whether the local user is in Busy mode; blocks expanding Messages, opening DMs and sending. */
+    get busy(): boolean {
+      return busy
+    },
+    /** Updates the local Busy state, collapsing Messages when entering Busy. */
+    setBusy(value: boolean): void {
+      busy = value
+      if (value)
+        messagesExpanded = false
     },
     /** The rooms to list: `global`, the room of the zone the person is in, then private ones. */
     get roomList() {
@@ -79,6 +94,8 @@ function createChatState() {
     },
     /** Opens the conversation with `peerSessionId` (creating it empty if new), with Messages expanded. */
     openDm(peerSessionId: string, name: string): void {
+      if (busy)
+        return
       const key = dmRoomKey(peerSessionId)
       dmNames = { ...dmNames, [peerSessionId]: name }
       rooms = ensureRoom(rooms, key)
@@ -94,6 +111,8 @@ function createChatState() {
      * once the server echoes it back; any other room is ignored here.
      */
     send(key: ChatRoomKey, text: string): void {
+      if (busy)
+        return
       const peer = peerOf(key)
       if (peer !== undefined)
         connection?.sendChatMessage({ scope: 'dm', targetSessionId: peer, text })
@@ -130,6 +149,7 @@ function createChatState() {
       currentZone = undefined
       membersOpen = false
       messagesExpanded = false
+      busy = false
       unread = {}
       dmNames = {}
     },

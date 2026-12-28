@@ -234,3 +234,60 @@ describe('chatState private rooms', () => {
     expect(chatState.titleOf('dm:peer')).toBe('Private message')
   })
 })
+
+describe('chatState busy guard', () => {
+  it('collapses Messages on entering Busy and prevents expanding until leaving Busy', () => {
+    chatState.messagesExpanded = true
+    expect(chatState.messagesExpanded).toBe(true)
+
+    chatState.setBusy(true)
+    expect(chatState.busy).toBe(true)
+    expect(chatState.messagesExpanded).toBe(false)
+
+    chatState.messagesExpanded = true
+    expect(chatState.messagesExpanded).toBe(false)
+
+    chatState.setBusy(false)
+    expect(chatState.busy).toBe(false)
+    chatState.messagesExpanded = true
+    expect(chatState.messagesExpanded).toBe(true)
+  })
+
+  it('blocks openDm while Busy and allows it again after leaving Busy', () => {
+    chatState.setBusy(true)
+    chatState.openDm('peer', 'Bia')
+    expect(chatState.openRoom).toBeUndefined()
+    expect(chatState.messagesExpanded).toBe(false)
+    expect(chatState.roomList.map(room => room.key)).toEqual(['global'])
+
+    chatState.setBusy(false)
+    chatState.openDm('peer', 'Bia')
+    expect(chatState.openRoom).toBe('dm:peer')
+    expect(chatState.messagesExpanded).toBe(true)
+    expect(chatState.titleOf('dm:peer')).toBe('Bia')
+  })
+
+  it('blocks send while Busy across global, zone and dm rooms', () => {
+    const { sendChatMessage, off } = setup()
+    chatState.setZone(zone)
+    chatState.setBusy(true)
+
+    chatState.send('global', 'a')
+    chatState.send('zone:7', 'b')
+    chatState.send('dm:peer', 'c')
+    expect(sendChatMessage).not.toHaveBeenCalled()
+
+    chatState.setBusy(false)
+    chatState.send('global', 'a')
+    expect(sendChatMessage).toHaveBeenCalledWith({ scope: 'global', text: 'a' })
+    off()
+  })
+
+  it('reset clears the busy flag', () => {
+    chatState.setBusy(true)
+    chatState.reset()
+    expect(chatState.busy).toBe(false)
+    chatState.messagesExpanded = true
+    expect(chatState.messagesExpanded).toBe(true)
+  })
+})

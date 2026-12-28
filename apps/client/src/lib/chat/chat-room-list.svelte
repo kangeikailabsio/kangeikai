@@ -20,7 +20,8 @@
         <span class='room-head'>
           <span class='room-title'>{room.title}</span>
           {#if badge}
-            <span class='unread-badge' aria-label={count === 1 ? '1 unread message' : `${count} unread messages`}>{badge}</span>
+            <span class='unread-badge' aria-hidden='true'>{badge}</span>
+            <span class='visually-hidden'>{count === 1 ? '1 unread message' : `${count} unread messages`}</span>
           {/if}
         </span>
         {#if room.lastMessage}
@@ -93,5 +94,14 @@
     font-size: var(--text-label);
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

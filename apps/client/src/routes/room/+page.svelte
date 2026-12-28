@@ -27,6 +27,7 @@
   import ScreenShareQualityPopover from '$lib/av/screen-share-quality-popover.svelte'
   import { ScreenShareQualityStore } from '$lib/av/screen-share-quality-store'
   import { composeCharacterSheets } from '$lib/character/compose-character'
+  import { chatState } from '$lib/chat/chat-state.svelte'
   import EntryForm from '$lib/entry/entry-form.svelte'
   import FpsDisplay from '$lib/game/fps-display.svelte'
   import { gameSessionState } from '$lib/game/games/game-session-state.svelte'
@@ -115,8 +116,8 @@
     }
   })
   let localPresence: AvatarPresence = $state('available')
-  let membersOpen = $state(false)
   let unwireRoster: (() => void) | undefined
+  let unwireChat: (() => void) | undefined
   // Drives ConnectionStatusBanner — 'connecting' covers the SDK's own automatic reconnect
   // retries (RoomConnection's `onDrop`), 'disconnected' means those retries gave up and the
   // server has genuinely removed the session (issue #146: previously silent, so a dropped
@@ -238,6 +239,8 @@
     })
 
     rosterState.reset()
+    // A new join starts an empty history; an automatic reconnection (onDrop/onReconnect) keeps it.
+    chatState.reset()
     rosterState.setLocalName(profile.displayName)
     rosterState.setLocalSpriteType(profile.avatarType)
     rosterState.setLocalCharacterSelection(profile.character?.selection)
@@ -248,6 +251,7 @@
     attentionModalState.dismiss()
     game.events.on(ROOM_CONNECTION_READY_EVENT, (roomConnection: RoomConnection) => {
       unwireRoster = rosterState.connect(roomConnection)
+      unwireChat = chatState.connect(roomConnection)
       unwireConnectionStatus = roomConnection.onConnectionStateChange((state) => {
         connectionState = state
       })
@@ -280,10 +284,14 @@
     game.events.on(LOCAL_PRESENCE_EVENT, (presence: AvatarPresence) => {
       localPresence = presence
       rosterState.setLocalPresence(presence)
+      chatState.setBusy(presence === 'busy')
     })
 
     game.events.on(ZONES_READY_EVENT, (zones: PrivateZone[]) => rosterState.setZones(zones))
-    game.events.on(LOCAL_PLACE_EVENT, (place: Place | undefined) => rosterState.setLocalPlace(place))
+    game.events.on(LOCAL_PLACE_EVENT, (place: Place | undefined) => {
+      rosterState.setLocalPlace(place)
+      chatState.setZone(place?.zoneId === undefined ? undefined : { id: place.zoneId, label: place.label })
+    })
 
     game.events.on(ROOM_JOINED_EVENT, () => {
       connecting = false
@@ -317,9 +325,10 @@
           void goto(SIGN_IN_PATH)
       })
       unwireRoster?.()
+      unwireChat?.()
       unwireConnectionStatus?.()
       rosterState.reset()
-      membersOpen = false
+      chatState.reset()
       avatarProfileState.close()
       followState.stop()
       helloToastState.dismiss()
@@ -333,6 +342,7 @@
   onDestroy(() => {
     game?.destroy(true)
     unwireRoster?.()
+    unwireChat?.()
     unwireConnectionStatus?.()
   })
 
@@ -464,6 +474,12 @@
     officeScene?.sendAttention(sessionId)
   }
 
+  /** Opens the sidebar on the private conversation with this person (from their profile panel). */
+  function openDirectMessage(sessionId: string, name: string): void {
+    chatState.openDm(sessionId, name)
+    chatState.membersOpen = true
+  }
+
   function reactWithEmoji(codepoint: string): void {
     const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
     officeScene?.reactWithEmoji(codepoint)
@@ -493,8 +509,8 @@
       <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
       <ScreenShareOverlay />
       <BusyOverlay active={localPresence === 'busy'} />
-      <MembersSidebar open={membersOpen} />
-      <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} />
+      <MembersSidebar open={chatState.membersOpen} {connectionState} busy={localPresence === 'busy'} />
+      <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} onMessage={openDirectMessage} localBusy={localPresence === 'busy'} />
       {#if gameSessionState.open}<PoolOverlay />{/if}
       <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->
       <div class='hud-corner'>
@@ -588,11 +604,20 @@
       </button>
       <button
         type='button'
-        aria-pressed={membersOpen}
-        title={membersOpen ? 'Hide people' : 'Show people'}
-        onclick={() => (membersOpen = !membersOpen)}
+        class='people-button'
+        aria-pressed={chatState.membersOpen}
+        aria-label='People'
+        aria-describedby={chatState.totalUnread > 0 ? 'people-unread-desc' : undefined}
+        title={chatState.membersOpen ? 'Hide people' : 'Show people'}
+        onclick={() => (chatState.membersOpen = !chatState.membersOpen)}
       >
         <PixelIcon name='people' />People
+        {#if chatState.totalUnread > 0}
+          <span class='unread-dot' aria-hidden='true'></span>
+          <span id='people-unread-desc' class='visually-hidden'>
+            {chatState.totalUnread === 1 ? '1 unread direct message' : `${chatState.totalUnread} unread direct messages`}
+          </span>
+        {/if}
       </button>
       <EmojiReactionControl
         busy={localPresence === 'busy'}
@@ -720,5 +745,29 @@
   .media-controls button:disabled {
     cursor: not-allowed;
     opacity: 0.5;
+  }
+
+  .people-button {
+    position: relative;
+  }
+
+  .unread-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--busy);
+    pointer-events: none;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { AVATAR_DIRECTIONS, AVATAR_MOTION_STATES, AVATAR_PRESENCES, AVATAR_SPRITE_TYPES } from './avatar'
+import { chatTextSchema } from './chat'
 
 /**
  * The office room's wire protocol, defined once: every message's name, direction and payload
@@ -63,6 +64,15 @@ export const officeJoinOptionsSchema = v.object({
 export const INTERACTION_KINDS = ['hello', 'attention'] as const
 export type InteractionKind = (typeof INTERACTION_KINDS)[number]
 
+const chatReceivedBase = {
+  id: v.pipe(v.string(), v.nonEmpty()),
+  fromSessionId: v.string(),
+  fromDisplayName: v.string(),
+  text: chatTextSchema,
+  /** Server time in epoch milliseconds. */
+  timestamp: nonNegativeInteger,
+}
+
 export const OFFICE_MESSAGES = {
   /** The local avatar's position and motion. */
   updateState: {
@@ -96,6 +106,24 @@ export const OFFICE_MESSAGES = {
   reactionReceived: {
     direction: 'toClient',
     schema: v.object({ fromSessionId: v.string(), codepoint: reactionCodepointSchema }),
+  },
+  /** A chat message to deliver by scope: everyone, a private zone, or one person. */
+  sendChatMessage: {
+    direction: 'toServer',
+    schema: v.variant('scope', [
+      v.object({ scope: v.literal('global'), text: chatTextSchema }),
+      v.object({ scope: v.literal('zone'), zoneId: nonNegativeInteger, text: chatTextSchema }),
+      v.object({ scope: v.literal('dm'), targetSessionId: v.pipe(v.string(), v.nonEmpty()), text: chatTextSchema }),
+    ]),
+  },
+  /** The server's authoritative echo of a chat message, sent to everyone who should see it (the sender included). */
+  chatMessageReceived: {
+    direction: 'toClient',
+    schema: v.variant('scope', [
+      v.object({ ...chatReceivedBase, scope: v.literal('global') }),
+      v.object({ ...chatReceivedBase, scope: v.literal('zone'), zoneId: nonNegativeInteger }),
+      v.object({ ...chatReceivedBase, scope: v.literal('dm'), targetSessionId: v.pipe(v.string(), v.nonEmpty()) }),
+    ]),
   },
   /** Where the server placed this person on joining (issue #254). */
   spawn: {

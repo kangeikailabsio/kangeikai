@@ -128,6 +128,8 @@ describe('the office protocol table', () => {
     spawn: { x: 300, y: 2300 },
     correctPosition: { x: 1, y: 2 },
     sessionProof: { proof: 'signature' },
+    sendChatMessage: { scope: 'zone', zoneId: 2, text: 'oi' },
+    chatMessageReceived: { id: 'm1', scope: 'dm', fromSessionId: 'abc', fromDisplayName: 'Ana', text: 'oi', timestamp: 1700000000000, targetSessionId: 'def' },
   } as const
 
   it('has a sample for every message, so a new message cannot skip the contract tests', () => {
@@ -218,5 +220,54 @@ describe('the values the schemas allow come from avatar.ts, not from copies', ()
       expect(parseOfficeMessage('interaction', { kind, targetSessionId: 'a' })).toBeDefined()
     expect(AVATAR_SPRITE_TYPES.length).toBeGreaterThan(0)
     expect(parseOfficeMessage('updateState', { x: 0, y: 0, direction: 'north', motionState: 'idle' })).toBeUndefined()
+  })
+})
+
+describe('chat messages', () => {
+  const sendChat = OFFICE_MESSAGES.sendChatMessage.schema
+  const received = OFFICE_MESSAGES.chatMessageReceived.schema
+  const base = { id: 'm1', fromSessionId: 's1', fromDisplayName: 'Alice', text: 'oi', timestamp: 1700000000000 }
+
+  it('declares the directions', () => {
+    expect(OFFICE_MESSAGES.sendChatMessage.direction).toBe('toServer')
+    expect(OFFICE_MESSAGES.chatMessageReceived.direction).toBe('toClient')
+  })
+
+  it('accepts a valid sendChatMessage of each scope', () => {
+    expect(v.safeParse(sendChat, { scope: 'global', text: 'oi' }).success).toBe(true)
+    expect(v.safeParse(sendChat, { scope: 'zone', zoneId: 3, text: 'oi' }).success).toBe(true)
+    expect(v.safeParse(sendChat, { scope: 'dm', targetSessionId: 'abc', text: 'oi' }).success).toBe(true)
+  })
+
+  it('refuses a zone message without zoneId and a dm without targetSessionId', () => {
+    expect(v.safeParse(sendChat, { scope: 'zone', text: 'oi' }).success).toBe(false)
+    expect(v.safeParse(sendChat, { scope: 'zone', zoneId: '3', text: 'oi' }).success).toBe(false)
+    expect(v.safeParse(sendChat, { scope: 'dm', text: 'oi' }).success).toBe(false)
+    expect(v.safeParse(sendChat, { scope: 'dm', targetSessionId: '', text: 'oi' }).success).toBe(false)
+  })
+
+  it('refuses unknown scopes and bad text', () => {
+    expect(v.safeParse(sendChat, { scope: 'other', text: 'oi' }).success).toBe(false)
+    expect(v.safeParse(sendChat, { scope: 'global', text: '   ' }).success).toBe(false)
+    expect(v.safeParse(sendChat, { scope: 'global', text: 'a'.repeat(1001) }).success).toBe(false)
+  })
+
+  it('normalizes line breaks and drops extra keys', () => {
+    expect(v.parse(sendChat, { scope: 'global', text: 'a\r\nb', extra: 1 })).toEqual({ scope: 'global', text: 'a\nb' })
+  })
+
+  it('accepts a valid chatMessageReceived of each scope', () => {
+    expect(parseOfficeMessage('chatMessageReceived', { ...base, scope: 'global' })).toBeDefined()
+    expect(parseOfficeMessage('chatMessageReceived', { ...base, scope: 'zone', zoneId: 0 })).toBeDefined()
+    expect(parseOfficeMessage('chatMessageReceived', { ...base, scope: 'dm', targetSessionId: 's2' })).toBeDefined()
+  })
+
+  it('refuses a chatMessageReceived missing scope-specific or base fields', () => {
+    expect(v.safeParse(received, { ...base, scope: 'zone' }).success).toBe(false)
+    expect(v.safeParse(received, { ...base, scope: 'dm' }).success).toBe(false)
+    expect(v.safeParse(received, { ...base, scope: 'global', id: '' }).success).toBe(false)
+    expect(v.safeParse(received, { ...base, scope: 'global', timestamp: -1 }).success).toBe(false)
+    expect(v.safeParse(received, { ...base, scope: 'global', timestamp: 1.5 }).success).toBe(false)
+    expect(v.safeParse(received, { ...base, scope: 'global', fromDisplayName: undefined }).success).toBe(false)
   })
 })

@@ -14,6 +14,37 @@ describe('rateLimiter (issue #293)', () => {
     expect(l.check('a')).toEqual({ allowed: false, retryAfterSeconds: 60 })
   })
 
+  it('delete forgets one key and leaves the others alone', () => {
+    const { limiter: l } = limiter(1)
+    l.check('a')
+    l.check('b')
+
+    l.delete('a')
+
+    expect(l.size).toBe(1)
+    expect(l.check('a').allowed).toBe(true)
+    expect(l.check('b').allowed).toBe(false)
+  })
+
+  it('delete of an unknown key does nothing', () => {
+    const { limiter: l } = limiter()
+
+    expect(() => l.delete('missing')).not.toThrow()
+    expect(l.size).toBe(0)
+  })
+
+  it('clear forgets every key', () => {
+    const { limiter: l } = limiter(1)
+    l.check('a')
+    l.check('b')
+
+    l.clear()
+
+    expect(l.size).toBe(0)
+    expect(l.check('a').allowed).toBe(true)
+    expect(l.check('b').allowed).toBe(true)
+  })
+
   it('counts each key on its own', () => {
     const { limiter: l } = limiter(1)
 

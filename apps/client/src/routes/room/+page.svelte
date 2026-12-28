@@ -116,7 +116,6 @@
     }
   })
   let localPresence: AvatarPresence = $state('available')
-  let membersOpen = $state(false)
   let unwireRoster: (() => void) | undefined
   let unwireChat: (() => void) | undefined
   // Drives ConnectionStatusBanner — 'connecting' covers the SDK's own automatic reconnect
@@ -329,7 +328,6 @@
       unwireConnectionStatus?.()
       rosterState.reset()
       chatState.reset()
-      membersOpen = false
       avatarProfileState.close()
       followState.stop()
       helloToastState.dismiss()
@@ -478,7 +476,7 @@
   /** Opens the sidebar on the private conversation with this person (from their profile panel). */
   function openDirectMessage(sessionId: string, name: string): void {
     chatState.openDm(sessionId, name)
-    membersOpen = true
+    chatState.membersOpen = true
   }
 
   function reactWithEmoji(codepoint: string): void {
@@ -510,7 +508,7 @@
       <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
       <ScreenShareOverlay />
       <BusyOverlay active={localPresence === 'busy'} />
-      <MembersSidebar open={membersOpen} {connectionState} />
+      <MembersSidebar open={chatState.membersOpen} {connectionState} />
       <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} onMessage={openDirectMessage} />
       {#if gameSessionState.open}<PoolOverlay />{/if}
       <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->
@@ -605,11 +603,20 @@
       </button>
       <button
         type='button'
-        aria-pressed={membersOpen}
-        title={membersOpen ? 'Hide people' : 'Show people'}
-        onclick={() => (membersOpen = !membersOpen)}
+        class='people-button'
+        aria-pressed={chatState.membersOpen}
+        aria-label='People'
+        aria-describedby={chatState.totalUnread > 0 ? 'people-unread-desc' : undefined}
+        title={chatState.membersOpen ? 'Hide people' : 'Show people'}
+        onclick={() => (chatState.membersOpen = !chatState.membersOpen)}
       >
         <PixelIcon name='people' />People
+        {#if chatState.totalUnread > 0}
+          <span class='unread-dot' aria-hidden='true'></span>
+          <span id='people-unread-desc' class='visually-hidden'>
+            {chatState.totalUnread === 1 ? '1 unread direct message' : `${chatState.totalUnread} unread direct messages`}
+          </span>
+        {/if}
       </button>
       <EmojiReactionControl
         busy={localPresence === 'busy'}
@@ -737,5 +744,29 @@
   .media-controls button:disabled {
     cursor: not-allowed;
     opacity: 0.5;
+  }
+
+  .people-button {
+    position: relative;
+  }
+
+  .unread-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--busy);
+    pointer-events: none;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

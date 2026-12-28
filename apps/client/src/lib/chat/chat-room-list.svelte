@@ -1,19 +1,29 @@
 <script lang='ts'>
-  import type { ChatRoomKey, ChatRoomSummary } from '$lib/chat/chat-model'
+  import type { ChatRoomKey, ChatRoomSummary, UnreadCounts } from '$lib/chat/chat-model'
+  import { formatUnreadBadge } from '$lib/chat/chat-model'
 
   interface Props {
     rooms: readonly ChatRoomSummary[]
+    unreadCounts?: UnreadCounts
     onOpen: (key: ChatRoomKey) => void
   }
 
-  const { rooms, onOpen }: Props = $props()
+  const { rooms, unreadCounts = {}, onOpen }: Props = $props()
 </script>
 
 <ul class='room-list'>
   {#each rooms as room (room.key)}
+    {@const count = room.key.startsWith('dm:') ? (unreadCounts[room.key] ?? 0) : 0}
+    {@const badge = formatUnreadBadge(count)}
     <li>
       <button type='button' class='room-row' onclick={() => onOpen(room.key)}>
-        <span class='room-title'>{room.title}</span>
+        <span class='room-head'>
+          <span class='room-title'>{room.title}</span>
+          {#if badge}
+            <span class='unread-badge' aria-hidden='true'>{badge}</span>
+            <span class='visually-hidden'>{count === 1 ? '1 unread message' : `${count} unread messages`}</span>
+          {/if}
+        </span>
         {#if room.lastMessage}
           <span class='room-preview'>{room.lastMessage.fromDisplayName}: {room.lastMessage.text}</span>
         {/if}
@@ -46,8 +56,36 @@
     background: var(--ink-2);
   }
 
+  .room-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
   .room-title {
+    overflow: hidden;
     font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .unread-badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--busy);
+    color: var(--paper);
+    font-size: var(--text-label);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
   }
 
   .room-preview {
@@ -56,5 +94,14 @@
     font-size: var(--text-label);
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

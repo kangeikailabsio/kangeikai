@@ -2,7 +2,7 @@
   import type { ChatRoomKey } from '$lib/chat/chat-model'
   import type { ConnectionState } from '$lib/network/room-connection'
   import type { RosterPerson } from '$lib/people/roster'
-  import { dmNotice, dmStatus, peerOf } from '$lib/chat/chat-model'
+  import { dmNotice, dmStatus, formatUnreadBadge, peerOf } from '$lib/chat/chat-model'
   import ChatRoomList from '$lib/chat/chat-room-list.svelte'
   import ChatRoomView from '$lib/chat/chat-room-view.svelte'
   import { chatState } from '$lib/chat/chat-state.svelte'
@@ -24,6 +24,7 @@
 
   // Each accordion opens and closes on its own: People starts open, Messages closed.
   let peopleExpanded = $state(true)
+  const messagesUnreadBadge = $derived(!chatState.messagesExpanded ? formatUnreadBadge(chatState.totalUnread) : undefined)
 
   /**
    * The portrait is the head and collar of the 64px frame: the head spans about rows 14 to 46 of it,
@@ -101,8 +102,24 @@
 
     <section class='accordion' class:expanded={chatState.messagesExpanded}>
       <h2 class='members-header'>
-        <button type='button' class='accordion-toggle' aria-expanded={chatState.messagesExpanded} aria-controls='messages-panel' onclick={() => (chatState.messagesExpanded = !chatState.messagesExpanded)}>
-          <span>Messages</span>
+        <button
+          type='button'
+          class='accordion-toggle'
+          aria-expanded={chatState.messagesExpanded}
+          aria-controls='messages-panel'
+          aria-label='Messages'
+          aria-describedby={messagesUnreadBadge ? 'messages-unread-desc' : undefined}
+          onclick={() => (chatState.messagesExpanded = !chatState.messagesExpanded)}
+        >
+          <span class='messages-heading'>
+            <span>Messages</span>
+            {#if messagesUnreadBadge}
+              <span class='unread-badge' aria-hidden='true'>{messagesUnreadBadge}</span>
+              <span id='messages-unread-desc' class='visually-hidden'>
+                {chatState.totalUnread === 1 ? '1 unread direct message' : `${chatState.totalUnread} unread direct messages`}
+              </span>
+            {/if}
+          </span>
           <span class='accordion-chevron' aria-hidden='true'>{chatState.messagesExpanded ? '▾' : '▸'}</span>
         </button>
       </h2>
@@ -113,7 +130,7 @@
           <ChatRoomView title={chatState.titleOf(roomKey)} messages={chatState.rooms[roomKey] ?? []} onBack={() => chatState.back()} onSend={text => chatState.send(roomKey, text)} {notice} sendDisabled={notice !== undefined} />
         {:else}
           <div class='messages-scroll'>
-            <ChatRoomList rooms={chatState.roomList} onOpen={key => chatState.open(key)} />
+            <ChatRoomList rooms={chatState.roomList} unreadCounts={chatState.unread} onOpen={key => chatState.open(key)} />
           </div>
         {/if}
       </div>
@@ -278,5 +295,36 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  .messages-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .unread-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--busy);
+    color: var(--paper);
+    font-size: var(--text-label);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

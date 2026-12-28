@@ -5,6 +5,9 @@ import * as v from 'valibot'
 /** Most messages kept per room; the oldest go first (ADR D4). The history is ephemeral, in memory only. */
 export const CHAT_HISTORY_LIMIT = 200
 
+/** Highest unread count shown verbatim on a badge; above this it displays `${UNREAD_BADGE_CAP}+`. */
+export const UNREAD_BADGE_CAP = 99
+
 /** The composer grows to this many lines, then scrolls inside itself. */
 export const CHAT_TEXTAREA_MAX_LINES = 5
 
@@ -28,6 +31,65 @@ export interface ChatMessage {
 }
 
 export type ChatRooms = Readonly<Record<string, readonly ChatMessage[]>>
+
+/** Unread direct-message counts by `dm:<peerSessionId>` room key. */
+export type UnreadCounts = Readonly<Record<string, number>>
+
+/**
+ * Whether a room is currently visible to the person: the sidebar is open, the Messages accordion is
+ * expanded, and that room is the active one.
+ */
+export function isRoomViewed(
+  membersOpen: boolean,
+  messagesExpanded: boolean,
+  openRoom: ChatRoomKey | undefined,
+  roomKey: ChatRoomKey,
+): boolean {
+  return membersOpen && messagesExpanded && openRoom === roomKey
+}
+
+/** Returns `unread` with `roomKey` cleared (key removed). Never mutates; keeps the reference if already zero. */
+export function clearUnread(unread: UnreadCounts, roomKey: ChatRoomKey): UnreadCounts {
+  if (!(roomKey in unread))
+    return unread
+  const { [roomKey]: _removed, ...rest } = unread
+  return rest
+}
+
+/**
+ * Updates unread counts for a newly-delivered message. Only direct messages (`dm:`) from another
+ * person are counted; global and zone messages are ignored. If the room is currently viewed, its
+ * count is cleared instead of incremented. Never mutates.
+ */
+export function recordUnread(
+  unread: UnreadCounts,
+  roomKey: ChatRoomKey,
+  isOwnMessage: boolean,
+  isViewing: boolean,
+): UnreadCounts {
+  if (!roomKey.startsWith('dm:') || isOwnMessage)
+    return unread
+  if (isViewing)
+    return clearUnread(unread, roomKey)
+  return { ...unread, [roomKey]: (unread[roomKey] ?? 0) + 1 }
+}
+
+/** Total unread direct messages across all DM rooms. */
+export function totalUnread(unread: UnreadCounts): number {
+  let sum = 0
+  for (const [key, count] of Object.entries(unread)) {
+    if (key.startsWith('dm:') && count > 0)
+      sum += count
+  }
+  return sum
+}
+
+/** Formats an unread count for a numeric badge: `1`–`99`, `99+` above the cap, or `undefined` at zero. */
+export function formatUnreadBadge(count: number, cap: number = UNREAD_BADGE_CAP): string | undefined {
+  if (count <= 0)
+    return undefined
+  return count > cap ? `${cap}+` : String(count)
+}
 
 /**
  * The room a delivered message belongs to. A private message lives in the room of the *other*

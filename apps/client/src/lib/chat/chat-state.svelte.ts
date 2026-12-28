@@ -1,25 +1,60 @@
-import type { ChatRoomKey, ChatRooms, ChatZone, DmNames } from '$lib/chat/chat-model'
+import type { ChatRoomKey, ChatRooms, ChatZone, DmNames, UnreadCounts } from '$lib/chat/chat-model'
 import type { RoomConnection } from '$lib/network/room-connection'
-import { appendMessage, dmRoomKey, ensureRoom, openRoomAfterZoneChange, peerOf, roomKeyOf, roomTitle, sortRooms, toChatMessage, zoneRoomKey } from '$lib/chat/chat-model'
+import { appendMessage, clearUnread, dmRoomKey, ensureRoom, isRoomViewed, openRoomAfterZoneChange, peerOf, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, zoneRoomKey } from '$lib/chat/chat-model'
 
 /**
  * Reactive bridge between `RoomConnection` and the chat components. The rules (room keys, order,
- * the 200-message cap) live in `chat-model.ts`; this only holds the values. The history is in
- * memory, and the room of a zone is kept after leaving it so that coming back shows it again.
- * `reset()` clears everything on a reload, a new join or a failed connection; an automatic
- * reconnection keeps it (ADR D4).
+ * the 200-message cap, unread DM counts) live in `chat-model.ts`; this only holds the values.
+ * The history is in memory, and the room of a zone is kept after leaving it so that coming back
+ * shows it again. `reset()` clears everything on a reload, a new join or a failed connection; an
+ * automatic reconnection keeps it (ADR D4).
  */
 function createChatState() {
   let rooms = $state<ChatRooms>({})
   let openRoom = $state<ChatRoomKey | undefined>()
   let currentZone = $state<ChatZone | undefined>()
-  let dmNames = $state<DmNames>({})
+  let membersOpen = $state(false)
   let messagesExpanded = $state(false)
+  let unread = $state<UnreadCounts>({})
+  let dmNames = $state<DmNames>({})
   let connection: RoomConnection | undefined
+
+  function clearActiveRoomUnread(): void {
+    if (openRoom && isRoomViewed(membersOpen, messagesExpanded, openRoom, openRoom))
+      unread = clearUnread(unread, openRoom)
+  }
 
   return {
     get rooms(): ChatRooms {
       return rooms
+    },
+    /** Unread direct-message counts by `dm:<peerSessionId>` room key. */
+    get unread(): UnreadCounts {
+      return unread
+    },
+    /** Total unread direct messages across all DM rooms. */
+    get totalUnread(): number {
+      return totalUnread(unread)
+    },
+    /** Unread direct-message count for one room (always 0 for global and zone rooms). */
+    unreadOf(key: ChatRoomKey): number {
+      return key.startsWith('dm:') ? (unread[key] ?? 0) : 0
+    },
+    /** Whether the sidebar is open; shared so unread DM counts clear only when actually visible. */
+    get membersOpen(): boolean {
+      return membersOpen
+    },
+    set membersOpen(value: boolean) {
+      membersOpen = value
+      clearActiveRoomUnread()
+    },
+    /** Whether the Messages accordion is open; shared so unread DM counts clear only when visible. */
+    get messagesExpanded(): boolean {
+      return messagesExpanded
+    },
+    set messagesExpanded(value: boolean) {
+      messagesExpanded = value
+      clearActiveRoomUnread()
     },
     /** The rooms to list: `global`, the room of the zone the person is in, then private ones. */
     get roomList() {
@@ -40,13 +75,7 @@ function createChatState() {
     },
     open(key: ChatRoomKey): void {
       openRoom = key
-    },
-    /** Whether the Messages accordion is open; shared so a profile or a People row can open it. */
-    get messagesExpanded(): boolean {
-      return messagesExpanded
-    },
-    set messagesExpanded(value: boolean) {
-      messagesExpanded = value
+      clearActiveRoomUnread()
     },
     /** Opens the conversation with `peerSessionId` (creating it empty if new), with Messages expanded. */
     openDm(peerSessionId: string, name: string): void {
@@ -55,6 +84,7 @@ function createChatState() {
       rooms = ensureRoom(rooms, key)
       openRoom = key
       messagesExpanded = true
+      clearActiveRoomUnread()
     },
     back(): void {
       openRoom = undefined
@@ -79,7 +109,14 @@ function createChatState() {
         // Remember who a private conversation is with, for when they are no longer on the roster.
         if (payload.scope === 'dm' && payload.fromSessionId !== roomConnection.sessionId)
           dmNames = { ...dmNames, [payload.fromSessionId]: payload.fromDisplayName }
-        rooms = appendMessage(rooms, roomKeyOf(payload, roomConnection.sessionId), toChatMessage(payload))
+        const key = roomKeyOf(payload, roomConnection.sessionId)
+        const nextRooms = appendMessage(rooms, key, toChatMessage(payload))
+        if (nextRooms !== rooms) {
+          rooms = nextRooms
+          const isOwn = payload.fromSessionId === roomConnection.sessionId
+          const viewing = isRoomViewed(membersOpen, messagesExpanded, openRoom, key)
+          unread = recordUnread(unread, key, isOwn, viewing)
+        }
       })
       return () => {
         off()
@@ -91,8 +128,10 @@ function createChatState() {
       rooms = {}
       openRoom = undefined
       currentZone = undefined
-      dmNames = {}
+      membersOpen = false
       messagesExpanded = false
+      unread = {}
+      dmNames = {}
     },
   }
 }

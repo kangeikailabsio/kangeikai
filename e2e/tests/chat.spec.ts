@@ -289,6 +289,62 @@ test('global and zone messages do not show unread indicators', async ({ browser 
   await bruno.context.close()
 })
 
+test('channels show a green unseen dot when a message arrives after leaving the chat context', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'ChatUnseenAna')
+  const bruno = await newPlayer(browser, 'ChatUnseenBruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  const label = privateZoneLabel('desk-01')
+  const desk = privateZoneCenter('desk-01')
+  await teleport(ana.page, desk)
+  await teleport(bruno.page, desk)
+
+  await openGlobal(ana.page)
+  await openGlobal(bruno.page)
+  await bruno.page.getByRole('button', { name: 'Back' }).click()
+
+  const brunoGlobalRow = bruno.page.locator('.room-row', { hasText: 'Global' })
+  const brunoZoneRow = bruno.page.locator('.room-row', { hasText: label })
+
+  await test.step('Global shows the green unseen dot after receiving a new message and clears after viewing again', async () => {
+    await expect(brunoGlobalRow.locator('.unseen-dot')).toHaveCount(0)
+    await ana.page.getByRole('textbox', { name: 'Message' }).fill('new global msg')
+    await ana.page.getByRole('button', { name: 'Send' }).click()
+    await expect(ana.page.locator('.message-text', { hasText: 'new global msg' })).toBeVisible()
+
+    await expect(brunoGlobalRow.locator('.unseen-dot')).toBeVisible()
+    await expect(brunoGlobalRow.locator('.unread-badge')).toHaveCount(0)
+
+    await brunoGlobalRow.click()
+    await expect(bruno.page.locator('.message-text', { hasText: 'new global msg' })).toBeVisible()
+    await bruno.page.getByRole('button', { name: 'Back' }).click()
+    await expect(brunoGlobalRow.locator('.unseen-dot')).toHaveCount(0)
+  })
+
+  await test.step('zone room shows the green unseen dot when a message arrives after leaving it', async () => {
+    await brunoZoneRow.click()
+    await bruno.page.getByRole('button', { name: 'Back' }).click()
+    await expect(brunoZoneRow.locator('.unseen-dot')).toHaveCount(0)
+
+    await ana.page.getByRole('button', { name: 'Back' }).click()
+    await ana.page.getByRole('button', { name: label }).click()
+    await ana.page.getByRole('textbox', { name: 'Message' }).fill('new zone msg')
+    await ana.page.getByRole('button', { name: 'Send' }).click()
+    await expect(ana.page.locator('.message-text', { hasText: 'new zone msg' })).toBeVisible()
+
+    await expect(brunoZoneRow.locator('.unseen-dot')).toBeVisible()
+    await expect(brunoZoneRow.locator('.unread-badge')).toHaveCount(0)
+
+    await brunoZoneRow.click()
+    await expect(bruno.page.locator('.message-text', { hasText: 'new zone msg' })).toBeVisible()
+    await bruno.page.getByRole('button', { name: 'Back' }).click()
+    await expect(brunoZoneRow.locator('.unseen-dot')).toHaveCount(0)
+  })
+
+  await ana.context.close()
+  await bruno.context.close()
+})
+
 /** The profile panel of a person, opened from their row in People. */
 function profileOf(page: Page) {
   return page.getByRole('dialog', { name: 'Avatar profile' })

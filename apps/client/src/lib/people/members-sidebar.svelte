@@ -130,7 +130,7 @@
           <ChatRoomView title={chatState.titleOf(roomKey)} messages={chatState.rooms[roomKey] ?? []} onBack={() => chatState.back()} onSend={text => chatState.send(roomKey, text)} {notice} sendDisabled={notice !== undefined} />
         {:else}
           <div class='messages-scroll'>
-            <ChatRoomList rooms={chatState.roomList} unreadCounts={chatState.unread} onOpen={key => chatState.open(key)} />
+            <ChatRoomList rooms={chatState.roomList} unreadCounts={chatState.unread} lastViewedAt={chatState.lastViewedAt} onOpen={key => chatState.open(key)} />
           </div>
         {/if}
       </div>

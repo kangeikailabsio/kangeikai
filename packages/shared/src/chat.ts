@@ -1,6 +1,9 @@
 import * as v from 'valibot'
 
-/** Longest chat message accepted, in UTF-16 code units (what `String#length` counts), after line-break normalization. */
+/**
+ * Longest chat message accepted, counted in UTF-16 code units (what `String#length` counts, so an
+ * emoji weighs 2), after line-break normalization. This follows ADR D3 (`v.maxLength`).
+ */
 export const CHAT_MAX_MESSAGE_LENGTH = 1000
 
 /** Chat is plain text: Windows line breaks (`\r\n`) become `\n`. A lone `\r` is left alone. */

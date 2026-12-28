@@ -35,11 +35,23 @@ describe('chatTextSchema', () => {
   })
 
   it('measures the limit after normalizing line breaks', () => {
-    // 500 × "\r\n" is 1000 characters once normalized to 500, so it fits; the raw length is 1000 too.
-    expect(v.safeParse(chatTextSchema, `${'a\r\n'.repeat(500)}`).success).toBe(true)
+    // 500 × "a\r\n" is 1500 raw but 1000 normalized: fits only because of normalization.
+    expect(v.safeParse(chatTextSchema, 'a\r\n'.repeat(500)).success).toBe(true)
     // 1000 × "a\r\n" is 3000 raw but 2000 normalized: still too long.
     expect(v.safeParse(chatTextSchema, 'a\r\n'.repeat(1000)).success).toBe(false)
     // 600 × "\r\n" + 400 "a" = 1600 raw, 1000 normalized: fits only because of normalization.
     expect(v.safeParse(chatTextSchema, `${'\r\n'.repeat(600)}${'a'.repeat(400)}`).success).toBe(true)
+    // 1001 after normalizing (600 × "\r\n" + 401 "a") is refused.
+    expect(v.safeParse(chatTextSchema, `${'\r\n'.repeat(600)}${'a'.repeat(401)}`).success).toBe(false)
+  })
+
+  it('counts the limit in UTF-16 code units, so an emoji weighs 2', () => {
+    expect(v.safeParse(chatTextSchema, '😀'.repeat(500)).success).toBe(true)
+    expect(v.safeParse(chatTextSchema, '😀'.repeat(501)).success).toBe(false)
+  })
+
+  it('judges emptiness with String#trim: U+00A0 is whitespace, U+200B is not', () => {
+    expect(v.safeParse(chatTextSchema, '\u00A0').success).toBe(false)
+    expect(v.safeParse(chatTextSchema, '\u200B').success).toBe(true)
   })
 })

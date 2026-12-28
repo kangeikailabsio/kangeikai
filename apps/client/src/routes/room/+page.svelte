@@ -504,7 +504,7 @@
       <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
       <ScreenShareOverlay />
       <BusyOverlay active={localPresence === 'busy'} />
-      <MembersSidebar open={membersOpen} />
+      <MembersSidebar open={membersOpen} {connectionState} />
       <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} />
       {#if gameSessionState.open}<PoolOverlay />{/if}
       <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->

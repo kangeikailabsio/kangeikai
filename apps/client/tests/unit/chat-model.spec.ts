@@ -1,5 +1,5 @@
 import type { ChatMessage, ChatMessageReceived, ChatRooms } from '$lib/chat/chat-model'
-import { appendMessage, canSend, CHAT_HISTORY_LIMIT, clearUnread, composerHeight, composerKeyAction, dmNotice, dmRoomKey, dmStatus, ensureRoom, formatUnreadBadge, isNearBottom, isRoomViewed, openRoomAfterZoneChange, peerOf, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, UNREAD_BADGE_CAP, zoneRoomKey } from '$lib/chat/chat-model'
+import { appendMessage, canSend, CHAT_HISTORY_LIMIT, clearUnread, composerHeight, composerKeyAction, dmNotice, dmRoomKey, dmStatus, ensureRoom, formatUnreadBadge, hasUnseenMessage, isNearBottom, isRoomViewed, markRoomViewed, openRoomAfterZoneChange, peerOf, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, UNREAD_BADGE_CAP, zoneRoomKey } from '$lib/chat/chat-model'
 import { CHAT_MAX_MESSAGE_LENGTH } from '@kangeikai/shared'
 import { describe, expect, it } from 'vitest'
 
@@ -258,6 +258,55 @@ describe('formatUnreadBadge', () => {
     expect(formatUnreadBadge(UNREAD_BADGE_CAP)).toBe('99')
     expect(formatUnreadBadge(UNREAD_BADGE_CAP + 1)).toBe('99+')
     expect(formatUnreadBadge(10, 5)).toBe('5+')
+  })
+})
+
+describe('markRoomViewed', () => {
+  it('records a positive timestamp without mutating', () => {
+    const initial = {}
+    const next = markRoomViewed(initial, 'global', 100)
+    expect(initial).toEqual({})
+    expect(next).toEqual({ global: 100 })
+  })
+
+  it('ignores non-positive timestamps when no entry exists yet', () => {
+    const initial = {}
+    expect(markRoomViewed(initial, 'global', 0)).toBe(initial)
+    expect(markRoomViewed(initial, 'global', -5)).toBe(initial)
+  })
+
+  it('never moves backwards and keeps the reference when unchanged', () => {
+    const initial = { global: 200 }
+    expect(markRoomViewed(initial, 'global', 200)).toBe(initial)
+    expect(markRoomViewed(initial, 'global', 150)).toBe(initial)
+    expect(markRoomViewed(initial, 'global', 250)).toEqual({ global: 250 })
+  })
+
+  it('keeps other rooms intact', () => {
+    expect(markRoomViewed({ global: 100 }, 'zone:7', 50)).toEqual({ 'global': 100, 'zone:7': 50 })
+  })
+})
+
+describe('hasUnseenMessage', () => {
+  it('is false when the room has no messages', () => {
+    expect(hasUnseenMessage(undefined, {}, 'global')).toBe(false)
+    expect(hasUnseenMessage(undefined, { global: 100 }, 'global')).toBe(false)
+  })
+
+  it('is true when the last message is newer than lastViewedAt', () => {
+    expect(hasUnseenMessage(message('1', 10), {}, 'global')).toBe(true)
+    expect(hasUnseenMessage(message('2', 20), { global: 10 }, 'global')).toBe(true)
+  })
+
+  it('is false when the last message is at or before lastViewedAt', () => {
+    expect(hasUnseenMessage(message('1', 10), { global: 10 }, 'global')).toBe(false)
+    expect(hasUnseenMessage(message('1', 10), { global: 20 }, 'global')).toBe(false)
+  })
+
+  it('evaluates each room independently', () => {
+    const viewed = { global: 100 }
+    expect(hasUnseenMessage(message('1', 50), viewed, 'global')).toBe(false)
+    expect(hasUnseenMessage(message('2', 50), viewed, 'zone:7')).toBe(true)
   })
 })
 

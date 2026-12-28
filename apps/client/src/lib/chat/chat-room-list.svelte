@@ -1,20 +1,22 @@
 <script lang='ts'>
-  import type { ChatRoomKey, ChatRoomSummary, UnreadCounts } from '$lib/chat/chat-model'
-  import { formatUnreadBadge } from '$lib/chat/chat-model'
+  import type { ChatRoomKey, ChatRoomSummary, LastViewedAt, UnreadCounts } from '$lib/chat/chat-model'
+  import { formatUnreadBadge, hasUnseenMessage } from '$lib/chat/chat-model'
 
   interface Props {
     rooms: readonly ChatRoomSummary[]
     unreadCounts?: UnreadCounts
+    lastViewedAt?: LastViewedAt
     onOpen: (key: ChatRoomKey) => void
   }
 
-  const { rooms, unreadCounts = {}, onOpen }: Props = $props()
+  const { rooms, unreadCounts = {}, lastViewedAt = {}, onOpen }: Props = $props()
 </script>
 
 <ul class='room-list'>
   {#each rooms as room (room.key)}
     {@const count = room.key.startsWith('dm:') ? (unreadCounts[room.key] ?? 0) : 0}
     {@const badge = formatUnreadBadge(count)}
+    {@const unseen = !room.key.startsWith('dm:') && !badge && hasUnseenMessage(room.lastMessage, lastViewedAt, room.key)}
     <li>
       <button type='button' class='room-row' onclick={() => onOpen(room.key)}>
         <span class='room-head'>
@@ -22,6 +24,9 @@
           {#if badge}
             <span class='unread-badge' aria-hidden='true'>{badge}</span>
             <span class='visually-hidden'>{count === 1 ? '1 unread message' : `${count} unread messages`}</span>
+          {:else if unseen}
+            <span class='unseen-dot' aria-hidden='true'></span>
+            <span class='visually-hidden'>New messages</span>
           {/if}
         </span>
         {#if room.lastMessage}
@@ -86,6 +91,14 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1;
+  }
+
+  .unseen-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--present);
   }
 
   .room-preview {

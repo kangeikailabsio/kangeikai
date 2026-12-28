@@ -71,6 +71,23 @@ export interface ChatZone {
   label: string
 }
 
+/** Names of the people behind `dm:` rooms, by session id: a room outlives the person on the roster. */
+export type DmNames = Readonly<Record<string, string>>
+
+export function dmRoomKey(peerSessionId: string): ChatRoomKey {
+  return `dm:${peerSessionId}`
+}
+
+/** The other person's session id of a `dm:<id>` key, or `undefined` for any other key. */
+export function peerOf(key: ChatRoomKey): string | undefined {
+  return key.startsWith('dm:') ? key.slice('dm:'.length) : undefined
+}
+
+/** Returns the rooms with an (empty) room for `key` when it has none. Never mutates. */
+export function ensureRoom(rooms: ChatRooms, key: ChatRoomKey): ChatRooms {
+  return key in rooms ? rooms : { ...rooms, [key]: [] }
+}
+
 export interface ChatRoomSummary {
   key: ChatRoomKey
   /** What to call the room: `Global`, the zone's label, or the key for a private conversation. */
@@ -87,18 +104,21 @@ export function zoneRoomKey(zoneId: number): ChatRoomKey {
  * person is in now (even with no messages), then private conversations by the time of their last
  * message, newest first. The rooms of other zones keep their history but are not listed (ADR D4).
  */
-export function sortRooms(rooms: ChatRooms, currentZone?: ChatZone): ChatRoomSummary[] {
+export function sortRooms(rooms: ChatRooms, currentZone?: ChatZone, dmNames: DmNames = {}): ChatRoomSummary[] {
   const dms = Object.keys(rooms)
     .filter(key => key.startsWith('dm:')) as ChatRoomKey[]
   dms.sort((a, b) => (rooms[b]?.at(-1)?.timestamp ?? 0) - (rooms[a]?.at(-1)?.timestamp ?? 0))
   const ordered: ChatRoomKey[] = [GLOBAL_ROOM_KEY, ...(currentZone ? [zoneRoomKey(currentZone.id)] : []), ...dms]
-  return ordered.map(key => ({ key, title: roomTitle(key, currentZone), lastMessage: rooms[key]?.at(-1) }))
+  return ordered.map(key => ({ key, title: roomTitle(key, currentZone, dmNames), lastMessage: rooms[key]?.at(-1) }))
 }
 
-/** The title shown for a room: `Global`, the label of the current zone's room, else the key itself. */
-export function roomTitle(key: ChatRoomKey, currentZone?: ChatZone): string {
+/** The title shown for a room: `Global`, the label of the current zone's room, the other person's name for a private one, else the key itself. */
+export function roomTitle(key: ChatRoomKey, currentZone?: ChatZone, dmNames: DmNames = {}): string {
   if (key === GLOBAL_ROOM_KEY)
     return 'Global'
+  const peer = peerOf(key)
+  if (peer !== undefined)
+    return dmNames[peer] ?? 'Private message'
   return currentZone && key === zoneRoomKey(currentZone.id) ? currentZone.label : key
 }
 
@@ -110,6 +130,40 @@ export function openRoomAfterZoneChange(open: ChatRoomKey | undefined, currentZo
   if (open?.startsWith('zone:') && open !== (currentZone ? zoneRoomKey(currentZone.id) : undefined))
     return undefined
   return open
+}
+
+/** Whether a private conversation can take a new message: `open`, or why not. */
+export type DmStatus = 'open' | 'busy' | 'offline' | 'reconnecting'
+
+/**
+ * The state of a private conversation. Our own connection comes first (nothing goes out while it
+ * is down), then the other person being gone from the roster, then them being busy.
+ */
+export function dmStatus(
+  peerSessionId: string,
+  people: readonly { sessionId: string, presence: string, isLocal: boolean }[],
+  connection: string,
+): DmStatus {
+  if (connection !== 'connected')
+    return 'reconnecting'
+  const peer = people.find(person => !person.isLocal && person.sessionId === peerSessionId)
+  if (!peer)
+    return 'offline'
+  return peer.presence === 'busy' ? 'busy' : 'open'
+}
+
+/** The warning shown over a private conversation that cannot take messages, or `undefined` when it can. */
+export function dmNotice(status: DmStatus, name: string): string | undefined {
+  switch (status) {
+    case 'open':
+      return undefined
+    case 'busy':
+      return `${name} is busy. You can read the conversation, but not send messages.`
+    case 'offline':
+      return `${name} is offline. You can read the conversation, but not send messages.`
+    case 'reconnecting':
+      return 'Reconnecting… You cannot send messages until the connection is back.'
+  }
 }
 
 /** Whether `text` may be sent: the same rule the server applies (not blank, within the limit). */

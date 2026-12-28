@@ -1,5 +1,6 @@
 import type { Room as SDKRoom } from '@colyseus/sdk'
 import type { ColyseusTestServer } from '@colyseus/testing'
+import type { OfficePayload } from '@kangeikai/shared'
 import type { Server as HttpServer } from 'node:http'
 import { boot } from '@colyseus/testing'
 import { WebSocketTransport } from '@colyseus/ws-transport'
@@ -937,6 +938,162 @@ describe('officeRoom', () => {
       const avatarA = clientB.state.players.get(clientA.sessionId) as unknown as Record<string, unknown>
       expect(avatarA.reaction).toBeUndefined()
       expect(avatarA.codepoint).toBeUndefined()
+    })
+  })
+
+  describe('authoritative chat routing (US-02..05, D2, D3)', () => {
+    type Chat = OfficePayload<'chatMessageReceived'>
+    /** Two different private zones of the map (desk-01 and desk-02), plus a spot outside every zone. */
+    const ZONE_A = { id: 2, x: 350, y: 370 }
+    const ZONE_B = { id: 6, x: 450, y: 370 }
+    const OUTSIDE = { x: 5, y: 5 }
+
+    async function office(people: Array<{ name: string, presence?: 'available' | 'busy' }>) {
+      const room = await colyseus.createRoom<OfficeRoom>('office', joinAs('Host', 'man'))
+      const clients: SDKRoom[] = []
+      const inboxes: Chat[][] = []
+      for (const person of people) {
+        const client = await colyseus.connectTo(room, joinAs(person.name, 'man', person.presence ? { presence: person.presence } : {}))
+        const inbox: Chat[] = []
+        client.onMessage('chatMessageReceived', (message: Chat) => inbox.push(message))
+        clients.push(client)
+        inboxes.push(inbox)
+      }
+      // Tests place avatars straight in the server's state: movement validation is not under test here.
+      const place = (index: number, point: { x: number, y: number }) => {
+        const avatar = room.state.players.get(clients[index]!.sessionId)!
+        avatar.x = point.x
+        avatar.y = point.y
+      }
+      for (let index = 0; index < clients.length; index++) place(index, OUTSIDE)
+      return { room, clients, inboxes, place }
+    }
+
+    const settle = () => new Promise(resolve => setTimeout(resolve, 300))
+    async function until(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
+      const deadline = Date.now() + timeoutMs
+      while (!predicate()) {
+        if (Date.now() > deadline)
+          throw new Error('Timed out waiting for the chat message')
+        await new Promise(resolve => setTimeout(resolve, 10))
+      }
+    }
+
+    it('delivers a global message to every available person, the sender included, and not to busy ones', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }, { name: 'Carol', presence: 'busy' }])
+
+      clients[0]!.send('sendChatMessage', { scope: 'global', text: 'hello all' })
+      await until(() => inboxes[0]!.length === 1 && inboxes[1]!.length === 1)
+      await settle()
+
+      expect(inboxes[0]).toHaveLength(1)
+      expect(inboxes[1]).toHaveLength(1)
+      expect(inboxes[2]).toHaveLength(0)
+      expect(inboxes[1]![0]).toMatchObject({ scope: 'global', text: 'hello all', fromSessionId: clients[0]!.sessionId, fromDisplayName: 'Alice' })
+      expect(inboxes[1]![0]!.id).toEqual(expect.any(String))
+      expect(inboxes[1]![0]!.timestamp).toEqual(expect.any(Number))
+      expect(inboxes[0]![0]!.id).toBe(inboxes[1]![0]!.id)
+    })
+
+    it('does not trust a client-claimed identity or a scope-less shape', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }])
+
+      clients[0]!.send('sendChatMessage', { scope: 'global', text: 'hi', fromDisplayName: 'Mallory', fromSessionId: 'forged' })
+      await until(() => inboxes[1]!.length === 1)
+
+      expect(inboxes[1]![0]).toMatchObject({ fromDisplayName: 'Alice', fromSessionId: clients[0]!.sessionId })
+    })
+
+    it('delivers a zone message only to available people in the same zone', async () => {
+      const { clients, inboxes, place } = await office([
+        { name: 'Alice' },
+        { name: 'Bob' },
+        { name: 'Carol' },
+        { name: 'Dan' },
+        { name: 'Eve', presence: 'busy' },
+      ])
+      place(0, ZONE_A)
+      place(1, ZONE_A)
+      place(2, ZONE_B)
+      place(3, OUTSIDE)
+      place(4, ZONE_A)
+
+      clients[0]!.send('sendChatMessage', { scope: 'zone', zoneId: ZONE_A.id, text: 'desk talk' })
+      await until(() => inboxes[0]!.length === 1 && inboxes[1]!.length === 1)
+      await settle()
+
+      expect(inboxes[0]![0]).toMatchObject({ scope: 'zone', zoneId: ZONE_A.id, text: 'desk talk' })
+      expect(inboxes.map(inbox => inbox.length)).toEqual([1, 1, 0, 0, 0])
+    })
+
+    it('drops a zone message with a forged zoneId or sent from outside the zone', async () => {
+      const { clients, inboxes, place } = await office([{ name: 'Alice' }, { name: 'Bob' }, { name: 'Carol' }])
+      place(0, ZONE_A)
+      place(1, ZONE_B)
+      place(2, OUTSIDE)
+
+      clients[0]!.send('sendChatMessage', { scope: 'zone', zoneId: ZONE_B.id, text: 'forged zone' })
+      clients[2]!.send('sendChatMessage', { scope: 'zone', zoneId: ZONE_B.id, text: 'from outside' })
+      clients[2]!.send('sendChatMessage', { scope: 'zone', zoneId: ZONE_A.id, text: 'from outside 2' })
+      await settle()
+
+      expect(inboxes.map(inbox => inbox.length)).toEqual([0, 0, 0])
+    })
+
+    it('delivers a direct message only to the target and the sender', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }, { name: 'Carol' }])
+
+      clients[0]!.send('sendChatMessage', { scope: 'dm', targetSessionId: clients[1]!.sessionId, text: 'psst' })
+      await until(() => inboxes[0]!.length === 1 && inboxes[1]!.length === 1)
+      await settle()
+
+      expect(inboxes[0]![0]).toMatchObject({ scope: 'dm', targetSessionId: clients[1]!.sessionId, text: 'psst', fromSessionId: clients[0]!.sessionId })
+      expect(inboxes[1]).toHaveLength(1)
+      expect(inboxes[2]).toHaveLength(0)
+    })
+
+    it('drops a direct message to oneself, to a missing person or to a busy one', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob', presence: 'busy' }])
+
+      clients[0]!.send('sendChatMessage', { scope: 'dm', targetSessionId: clients[0]!.sessionId, text: 'to me' })
+      clients[0]!.send('sendChatMessage', { scope: 'dm', targetSessionId: 'nobody', text: 'to nobody' })
+      clients[0]!.send('sendChatMessage', { scope: 'dm', targetSessionId: clients[1]!.sessionId, text: 'to busy' })
+      await settle()
+
+      expect(inboxes.map(inbox => inbox.length)).toEqual([0, 0])
+    })
+
+    it('does not let a busy sender write in any scope', async () => {
+      const { clients, inboxes, place } = await office([{ name: 'Alice', presence: 'busy' }, { name: 'Bob' }])
+      place(0, ZONE_A)
+      place(1, ZONE_A)
+
+      clients[0]!.send('sendChatMessage', { scope: 'global', text: 'g' })
+      clients[0]!.send('sendChatMessage', { scope: 'zone', zoneId: ZONE_A.id, text: 'z' })
+      clients[0]!.send('sendChatMessage', { scope: 'dm', targetSessionId: clients[1]!.sessionId, text: 'd' })
+      await settle()
+
+      expect(inboxes.map(inbox => inbox.length)).toEqual([0, 0])
+    })
+
+    it('drops malformed chat payloads silently', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }])
+
+      for (const bad of [{ scope: 'global', text: '   ' }, { scope: 'global', text: 'x'.repeat(1001) }, { scope: 'nope', text: 'hi' }, {}])
+        clients[0]!.send('sendChatMessage', bad)
+      await settle()
+
+      expect(inboxes.map(inbox => inbox.length)).toEqual([0, 0])
+    })
+
+    it('keeps the account id out of the synced state while chatting', async () => {
+      const { room, clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }])
+      clients[0]!.send('sendChatMessage', { scope: 'global', text: 'hi' })
+      await until(() => inboxes[1]!.length === 1)
+
+      const avatar = clients[1]!.state.players.get(clients[0]!.sessionId) as unknown as Record<string, unknown>
+      expect(avatar.userId).toBeUndefined()
+      expect(room.state.players.size).toBe(2)
     })
   })
 })

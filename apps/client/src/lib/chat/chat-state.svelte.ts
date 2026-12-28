@@ -61,7 +61,7 @@ function createChatState() {
       messagesExpanded = value
       clearActiveRoomUnread()
     },
-    /** Whether the local user is in Busy mode; blocks expanding Messages, opening DMs and sending. */
+    /** Whether the local user is in Busy mode; blocks expanding Messages, opening rooms/DMs, sending and receiving. */
     get busy(): boolean {
       return busy
     },
@@ -89,6 +89,8 @@ function createChatState() {
       return openRoom
     },
     open(key: ChatRoomKey): void {
+      if (busy)
+        return
       openRoom = key
       clearActiveRoomUnread()
     },
@@ -125,6 +127,8 @@ function createChatState() {
     connect(roomConnection: RoomConnection): () => void {
       connection = roomConnection
       const off = roomConnection.onChatMessageReceived((payload) => {
+        if (busy)
+          return
         // Remember who a private conversation is with, for when they are no longer on the roster.
         if (payload.scope === 'dm' && payload.fromSessionId !== roomConnection.sessionId)
           dmNames = { ...dmNames, [payload.fromSessionId]: payload.fromDisplayName }

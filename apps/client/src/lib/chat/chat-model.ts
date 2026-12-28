@@ -65,36 +65,51 @@ export function appendMessage(rooms: ChatRooms, key: ChatRoomKey, message: ChatM
   return { ...rooms, [key]: [...current, message].slice(-limit) }
 }
 
+/** The private zone the local person is in, as far as the chat cares. */
+export interface ChatZone {
+  id: number
+  label: string
+}
+
 export interface ChatRoomSummary {
   key: ChatRoomKey
+  /** What to call the room: `Global`, the zone's label, or the key for a private conversation. */
+  title: string
   lastMessage: ChatMessage | undefined
 }
 
-/** Zone id of a `zone:<id>` key, or `undefined` for any other key. */
-function zoneIdOf(key: string): number | undefined {
-  return key.startsWith('zone:') ? Number(key.slice('zone:'.length)) : undefined
+export function zoneRoomKey(zoneId: number): ChatRoomKey {
+  return `zone:${zoneId}`
 }
 
 /**
- * The rooms to list: `global` always first (even with no messages), then zones by id, then private
- * conversations by the time of their last message, newest first.
+ * The rooms to list: `global` always first (even with no messages), then the room of the zone the
+ * person is in now (even with no messages), then private conversations by the time of their last
+ * message, newest first. The rooms of other zones keep their history but are not listed (ADR D4).
  */
-export function sortRooms(rooms: ChatRooms): ChatRoomSummary[] {
-  const summary = (key: ChatRoomKey): ChatRoomSummary => ({ key, lastMessage: rooms[key]?.at(-1) })
-  const keys = Object.keys(rooms).filter(key => key !== GLOBAL_ROOM_KEY) as ChatRoomKey[]
-  const zones = keys
-    .filter(key => key.startsWith('zone:'))
-    .sort((a, b) => (zoneIdOf(a) ?? 0) - (zoneIdOf(b) ?? 0))
-  const dms = keys
-    .filter(key => key.startsWith('dm:'))
-    .sort((a, b) => (rooms[b]?.at(-1)?.timestamp ?? 0) - (rooms[a]?.at(-1)?.timestamp ?? 0))
-  const ordered: ChatRoomKey[] = [GLOBAL_ROOM_KEY, ...zones, ...dms]
-  return ordered.map(summary)
+export function sortRooms(rooms: ChatRooms, currentZone?: ChatZone): ChatRoomSummary[] {
+  const dms = Object.keys(rooms)
+    .filter(key => key.startsWith('dm:')) as ChatRoomKey[]
+  dms.sort((a, b) => (rooms[b]?.at(-1)?.timestamp ?? 0) - (rooms[a]?.at(-1)?.timestamp ?? 0))
+  const ordered: ChatRoomKey[] = [GLOBAL_ROOM_KEY, ...(currentZone ? [zoneRoomKey(currentZone.id)] : []), ...dms]
+  return ordered.map(key => ({ key, title: roomTitle(key, currentZone), lastMessage: rooms[key]?.at(-1) }))
 }
 
-/** The title shown for a room. Only `global` has a fixed name; other rooms are named by their callers. */
-export function roomTitle(key: ChatRoomKey): string {
-  return key === GLOBAL_ROOM_KEY ? 'Global' : key
+/** The title shown for a room: `Global`, the label of the current zone's room, else the key itself. */
+export function roomTitle(key: ChatRoomKey, currentZone?: ChatZone): string {
+  if (key === GLOBAL_ROOM_KEY)
+    return 'Global'
+  return currentZone && key === zoneRoomKey(currentZone.id) ? currentZone.label : key
+}
+
+/**
+ * The room to keep open when the person's zone changes: a zone room that is no longer the current
+ * one closes (back to the list); anything else stays.
+ */
+export function openRoomAfterZoneChange(open: ChatRoomKey | undefined, currentZone?: ChatZone): ChatRoomKey | undefined {
+  if (open?.startsWith('zone:') && open !== (currentZone ? zoneRoomKey(currentZone.id) : undefined))
+    return undefined
+  return open
 }
 
 /** Whether `text` may be sent: the same rule the server applies (not blank, within the limit). */

@@ -1,0 +1,155 @@
+import type { ChatMessage, ChatMessageReceived, ChatRooms } from '$lib/chat/chat-model'
+import { appendMessage, canSend, CHAT_HISTORY_LIMIT, composerHeight, composerKeyAction, isNearBottom, roomKeyOf, roomTitle, sortRooms, toChatMessage } from '$lib/chat/chat-model'
+import { CHAT_MAX_MESSAGE_LENGTH } from '@kangeikai/shared'
+import { describe, expect, it } from 'vitest'
+
+function message(id: string, timestamp = 1, text = 'hi'): ChatMessage {
+  return { id, fromSessionId: 'a', fromDisplayName: 'Ana', text, timestamp }
+}
+
+const base = { id: 'm1', fromSessionId: 'a', fromDisplayName: 'Ana', text: 'hi', timestamp: 5 }
+
+describe('roomKeyOf', () => {
+  it('names the room by scope', () => {
+    expect(roomKeyOf({ ...base, scope: 'global' }, 'me')).toBe('global')
+    expect(roomKeyOf({ ...base, scope: 'zone', zoneId: 3 }, 'me')).toBe('zone:3')
+  })
+
+  it('files a private message under the other person', () => {
+    const received: ChatMessageReceived = { ...base, scope: 'dm', targetSessionId: 'me' }
+    expect(roomKeyOf(received, 'me')).toBe('dm:a')
+    expect(roomKeyOf({ ...received, fromSessionId: 'me', targetSessionId: 'b' }, 'me')).toBe('dm:b')
+  })
+})
+
+describe('toChatMessage', () => {
+  it('keeps only what a message shows', () => {
+    expect(toChatMessage({ ...base, scope: 'zone', zoneId: 1 })).toEqual(base)
+  })
+})
+
+describe('appendMessage', () => {
+  it('appends without mutating', () => {
+    const rooms: ChatRooms = {}
+    const next = appendMessage(rooms, 'global', message('1'))
+    expect(rooms).toEqual({})
+    expect(next.global).toEqual([message('1')])
+  })
+
+  it('ignores an id the room already has', () => {
+    const rooms = appendMessage({}, 'global', message('1'))
+    expect(appendMessage(rooms, 'global', message('1'))).toBe(rooms)
+  })
+
+  it('drops the oldest past the limit, FIFO', () => {
+    let rooms: ChatRooms = {}
+    for (let index = 0; index < CHAT_HISTORY_LIMIT + 5; index++)
+      rooms = appendMessage(rooms, 'global', message(String(index)))
+    expect(rooms.global).toHaveLength(CHAT_HISTORY_LIMIT)
+    expect(rooms.global[0].id).toBe('5')
+    expect(rooms.global.at(-1)?.id).toBe(String(CHAT_HISTORY_LIMIT + 4))
+  })
+
+  it('keeps rooms apart', () => {
+    const rooms = appendMessage(appendMessage({}, 'global', message('1')), 'zone:1', message('2'))
+    expect(rooms.global).toHaveLength(1)
+    expect(rooms['zone:1']).toHaveLength(1)
+  })
+})
+
+describe('sortRooms', () => {
+  it('always lists global, even with nothing in it', () => {
+    expect(sortRooms({})).toEqual([{ key: 'global', lastMessage: undefined }])
+  })
+
+  it('puts global first, then zones by id, then private rooms by newest message', () => {
+    let rooms: ChatRooms = {}
+    rooms = appendMessage(rooms, 'dm:old', message('1', 10))
+    rooms = appendMessage(rooms, 'zone:10', message('2', 1))
+    rooms = appendMessage(rooms, 'dm:new', message('3', 20))
+    rooms = appendMessage(rooms, 'zone:2', message('4', 1))
+    rooms = appendMessage(rooms, 'global', message('5', 1))
+    expect(sortRooms(rooms).map(room => room.key)).toEqual(['global', 'zone:2', 'zone:10', 'dm:new', 'dm:old'])
+  })
+
+  it('carries the last message', () => {
+    const rooms = appendMessage(appendMessage({}, 'global', message('1')), 'global', message('2'))
+    expect(sortRooms(rooms)[0].lastMessage?.id).toBe('2')
+  })
+
+  it('treats a room with no messages as the oldest private one', () => {
+    const rooms: ChatRooms = { 'dm:empty': [], 'dm:full': [message('1', 3)] }
+    expect(sortRooms(rooms).map(room => room.key)).toEqual(['global', 'dm:full', 'dm:empty'])
+  })
+})
+
+describe('roomTitle', () => {
+  it('calls the global room Global', () => {
+    expect(roomTitle('global')).toBe('Global')
+    expect(roomTitle('zone:1')).toBe('zone:1')
+  })
+})
+
+describe('canSend', () => {
+  it('refuses blank text and text over the limit', () => {
+    expect(canSend('')).toBe(false)
+    expect(canSend(' \n\t ')).toBe(false)
+    expect(canSend('a'.repeat(CHAT_MAX_MESSAGE_LENGTH + 1))).toBe(false)
+  })
+
+  it('accepts text up to the limit', () => {
+    expect(canSend('a'.repeat(CHAT_MAX_MESSAGE_LENGTH))).toBe(true)
+    expect(canSend(' hi ')).toBe(true)
+  })
+})
+
+describe('composerKeyAction', () => {
+  const enter = { key: 'Enter', shiftKey: false, isComposing: false }
+
+  it('sends on Enter when there is something to send', () => {
+    expect(composerKeyAction(enter, 'hello')).toBe('send')
+  })
+
+  it('swallows Enter on blank text', () => {
+    expect(composerKeyAction(enter, '  ')).toBe('ignore')
+  })
+
+  it('leaves Shift+Enter, IME composition and other keys to the browser', () => {
+    expect(composerKeyAction({ ...enter, shiftKey: true }, 'hello')).toBe('default')
+    expect(composerKeyAction({ ...enter, isComposing: true }, 'hello')).toBe('default')
+    expect(composerKeyAction({ ...enter, key: 'a' }, 'hello')).toBe('default')
+  })
+})
+
+describe('composerHeight', () => {
+  const metrics = { lineHeight: 20, paddingY: 10 }
+
+  it('is one line at least', () => {
+    expect(composerHeight({ ...metrics, scrollHeight: 5 })).toEqual({ height: 30, scrollable: false })
+  })
+
+  it('follows the content up to five lines', () => {
+    expect(composerHeight({ ...metrics, scrollHeight: 70 })).toEqual({ height: 70, scrollable: false })
+    expect(composerHeight({ ...metrics, scrollHeight: 110 })).toEqual({ height: 110, scrollable: false })
+  })
+
+  it('stops at five lines and scrolls inside', () => {
+    expect(composerHeight({ ...metrics, scrollHeight: 150 })).toEqual({ height: 110, scrollable: true })
+  })
+
+  it('honors another line count', () => {
+    expect(composerHeight({ ...metrics, scrollHeight: 150, maxLines: 2 })).toEqual({ height: 50, scrollable: true })
+  })
+})
+
+describe('isNearBottom', () => {
+  it('is true at the bottom and within the threshold', () => {
+    expect(isNearBottom({ scrollTop: 500, clientHeight: 300, scrollHeight: 800 })).toBe(true)
+    expect(isNearBottom({ scrollTop: 460, clientHeight: 300, scrollHeight: 800 })).toBe(true)
+  })
+
+  it('is false when scrolled up', () => {
+    expect(isNearBottom({ scrollTop: 0, clientHeight: 300, scrollHeight: 800 })).toBe(false)
+    expect(isNearBottom({ scrollTop: 400, clientHeight: 300, scrollHeight: 800 }, 50)).toBe(false)
+  })
+})

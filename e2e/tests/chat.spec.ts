@@ -327,7 +327,7 @@ test('channels show a green unseen dot when a message arrives after leaving the 
     await expect(brunoZoneRow.locator('.unseen-dot')).toHaveCount(0)
 
     await ana.page.getByRole('button', { name: 'Back' }).click()
-    await ana.page.getByRole('button', { name: label }).click()
+    await ana.page.locator('.room-row', { hasText: label }).click()
     await ana.page.getByRole('textbox', { name: 'Message' }).fill('new zone msg')
     await ana.page.getByRole('button', { name: 'Send' }).click()
     await expect(ana.page.locator('.message-text', { hasText: 'new zone msg' })).toBeVisible()

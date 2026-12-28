@@ -82,3 +82,122 @@ describe('chatState.send', () => {
     off()
   })
 })
+
+function dmFromAna(id: string): ChatMessageReceived {
+  return {
+    id,
+    scope: 'dm',
+    fromSessionId: 'ana',
+    fromDisplayName: 'Ana',
+    targetSessionId: 'me',
+    text: 'oi',
+    timestamp: 1,
+  }
+}
+
+function dmFromBruno(id: string): ChatMessageReceived {
+  return {
+    id,
+    scope: 'dm',
+    fromSessionId: 'bruno',
+    fromDisplayName: 'Bruno',
+    targetSessionId: 'me',
+    text: 'ola',
+    timestamp: 2,
+  }
+}
+
+describe('chatState unread DM counts', () => {
+  it('ignores global, zone and own DM messages', () => {
+    const { receive, off } = setup()
+    receive({ id: 'g1', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'hi', timestamp: 1 })
+    receive(zoneMessage)
+    receive({ id: 'own1', scope: 'dm', fromSessionId: 'me', fromDisplayName: 'Me', targetSessionId: 'ana', text: 'self', timestamp: 2 })
+    expect(chatState.totalUnread).toBe(0)
+    expect(chatState.unreadOf('global')).toBe(0)
+    expect(chatState.unreadOf('zone:7')).toBe(0)
+    expect(chatState.unreadOf('dm:ana')).toBe(0)
+    off()
+  })
+
+  it('increments for DMs not currently viewed and ignores duplicate ids', () => {
+    const { receive, off } = setup()
+    receive(dmFromAna('d1'))
+    receive(dmFromAna('d1'))
+    expect(chatState.unreadOf('dm:ana')).toBe(1)
+    expect(chatState.totalUnread).toBe(1)
+
+    chatState.membersOpen = true
+    receive(dmFromAna('d2'))
+    expect(chatState.unreadOf('dm:ana')).toBe(2)
+
+    chatState.messagesExpanded = true
+    receive(dmFromAna('d3'))
+    expect(chatState.unreadOf('dm:ana')).toBe(3)
+
+    chatState.open('global')
+    receive(dmFromBruno('b1'))
+    expect(chatState.unreadOf('dm:bruno')).toBe(1)
+    expect(chatState.totalUnread).toBe(4)
+    off()
+  })
+
+  it('clears the DM count only when sidebar, Messages and that DM room are all open', () => {
+    const { receive, off } = setup()
+    receive(dmFromAna('d1'))
+    receive(dmFromBruno('b1'))
+    expect(chatState.totalUnread).toBe(2)
+
+    chatState.open('dm:ana')
+    expect(chatState.unreadOf('dm:ana')).toBe(1)
+
+    chatState.membersOpen = true
+    expect(chatState.unreadOf('dm:ana')).toBe(1)
+
+    chatState.messagesExpanded = true
+    expect(chatState.unreadOf('dm:ana')).toBe(0)
+    expect(chatState.unreadOf('dm:bruno')).toBe(1)
+    expect(chatState.totalUnread).toBe(1)
+
+    // While viewing dm:ana, new messages from Ana stay read.
+    receive(dmFromAna('d2'))
+    expect(chatState.unreadOf('dm:ana')).toBe(0)
+
+    // Opening dm:bruno clears it immediately.
+    chatState.open('dm:bruno')
+    expect(chatState.unreadOf('dm:bruno')).toBe(0)
+    expect(chatState.totalUnread).toBe(0)
+    off()
+  })
+
+  it('clears unread when reopening sidebar while Messages and the DM room are already active', () => {
+    const { receive, off } = setup()
+    chatState.membersOpen = true
+    chatState.messagesExpanded = true
+    chatState.open('dm:ana')
+    chatState.membersOpen = false
+
+    receive(dmFromAna('d1'))
+    expect(chatState.unreadOf('dm:ana')).toBe(1)
+
+    chatState.membersOpen = true
+    expect(chatState.unreadOf('dm:ana')).toBe(0)
+    off()
+  })
+
+  it('reset clears unread counts and visibility state', () => {
+    const { receive, off } = setup()
+    chatState.membersOpen = true
+    chatState.messagesExpanded = true
+    chatState.open('dm:ana')
+    chatState.membersOpen = false
+    receive(dmFromAna('d1'))
+
+    chatState.reset()
+    expect(chatState.unread).toEqual({})
+    expect(chatState.totalUnread).toBe(0)
+    expect(chatState.membersOpen).toBe(false)
+    expect(chatState.messagesExpanded).toBe(false)
+    off()
+  })
+})

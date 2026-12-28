@@ -1,23 +1,59 @@
-import type { ChatRoomKey, ChatRooms, ChatZone } from '$lib/chat/chat-model'
+import type { ChatRoomKey, ChatRooms, ChatZone, UnreadCounts } from '$lib/chat/chat-model'
 import type { RoomConnection } from '$lib/network/room-connection'
-import { appendMessage, openRoomAfterZoneChange, roomKeyOf, roomTitle, sortRooms, toChatMessage, zoneRoomKey } from '$lib/chat/chat-model'
+import { appendMessage, clearUnread, isRoomViewed, openRoomAfterZoneChange, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, zoneRoomKey } from '$lib/chat/chat-model'
 
 /**
  * Reactive bridge between `RoomConnection` and the chat components. The rules (room keys, order,
- * the 200-message cap) live in `chat-model.ts`; this only holds the values. The history is in
- * memory, and the room of a zone is kept after leaving it so that coming back shows it again.
- * `reset()` clears everything on a reload, a new join or a failed connection; an automatic
- * reconnection keeps it (ADR D4).
+ * the 200-message cap, unread DM counts) live in `chat-model.ts`; this only holds the values.
+ * The history is in memory, and the room of a zone is kept after leaving it so that coming back
+ * shows it again. `reset()` clears everything on a reload, a new join or a failed connection; an
+ * automatic reconnection keeps it (ADR D4).
  */
 function createChatState() {
   let rooms = $state<ChatRooms>({})
   let openRoom = $state<ChatRoomKey | undefined>()
   let currentZone = $state<ChatZone | undefined>()
+  let membersOpen = $state(false)
+  let messagesExpanded = $state(false)
+  let unread = $state<UnreadCounts>({})
   let connection: RoomConnection | undefined
+
+  function clearActiveRoomUnread(): void {
+    if (openRoom && isRoomViewed(membersOpen, messagesExpanded, openRoom, openRoom))
+      unread = clearUnread(unread, openRoom)
+  }
 
   return {
     get rooms(): ChatRooms {
       return rooms
+    },
+    /** Unread direct-message counts by `dm:<peerSessionId>` room key. */
+    get unread(): UnreadCounts {
+      return unread
+    },
+    /** Total unread direct messages across all DM rooms. */
+    get totalUnread(): number {
+      return totalUnread(unread)
+    },
+    /** Unread direct-message count for one room (always 0 for global and zone rooms). */
+    unreadOf(key: ChatRoomKey): number {
+      return key.startsWith('dm:') ? (unread[key] ?? 0) : 0
+    },
+    /** Whether the sidebar is open; shared so unread DM counts clear only when actually visible. */
+    get membersOpen(): boolean {
+      return membersOpen
+    },
+    set membersOpen(value: boolean) {
+      membersOpen = value
+      clearActiveRoomUnread()
+    },
+    /** Whether the Messages accordion is open; shared so unread DM counts clear only when visible. */
+    get messagesExpanded(): boolean {
+      return messagesExpanded
+    },
+    set messagesExpanded(value: boolean) {
+      messagesExpanded = value
+      clearActiveRoomUnread()
     },
     /** The rooms to list: `global`, the room of the zone the person is in, then private ones. */
     get roomList() {
@@ -38,6 +74,7 @@ function createChatState() {
     },
     open(key: ChatRoomKey): void {
       openRoom = key
+      clearActiveRoomUnread()
     },
     back(): void {
       openRoom = undefined
@@ -56,7 +93,14 @@ function createChatState() {
     connect(roomConnection: RoomConnection): () => void {
       connection = roomConnection
       const off = roomConnection.onChatMessageReceived((payload) => {
-        rooms = appendMessage(rooms, roomKeyOf(payload, roomConnection.sessionId), toChatMessage(payload))
+        const key = roomKeyOf(payload, roomConnection.sessionId)
+        const nextRooms = appendMessage(rooms, key, toChatMessage(payload))
+        if (nextRooms !== rooms) {
+          rooms = nextRooms
+          const isOwn = payload.fromSessionId === roomConnection.sessionId
+          const viewing = isRoomViewed(membersOpen, messagesExpanded, openRoom, key)
+          unread = recordUnread(unread, key, isOwn, viewing)
+        }
       })
       return () => {
         off()
@@ -68,6 +112,9 @@ function createChatState() {
       rooms = {}
       openRoom = undefined
       currentZone = undefined
+      membersOpen = false
+      messagesExpanded = false
+      unread = {}
     },
   }
 }

@@ -1,5 +1,5 @@
 import type { ChatMessage, ChatMessageReceived, ChatRooms } from '$lib/chat/chat-model'
-import { appendMessage, canSend, CHAT_HISTORY_LIMIT, composerHeight, composerKeyAction, isNearBottom, openRoomAfterZoneChange, roomKeyOf, roomTitle, sortRooms, toChatMessage, zoneRoomKey } from '$lib/chat/chat-model'
+import { appendMessage, canSend, CHAT_HISTORY_LIMIT, clearUnread, composerHeight, composerKeyAction, formatUnreadBadge, isNearBottom, isRoomViewed, openRoomAfterZoneChange, recordUnread, roomKeyOf, roomTitle, sortRooms, toChatMessage, totalUnread, UNREAD_BADGE_CAP, zoneRoomKey } from '$lib/chat/chat-model'
 import { CHAT_MAX_MESSAGE_LENGTH } from '@kangeikai/shared'
 import { describe, expect, it } from 'vitest'
 
@@ -196,5 +196,67 @@ describe('isNearBottom', () => {
   it('is false when scrolled up', () => {
     expect(isNearBottom({ scrollTop: 0, clientHeight: 300, scrollHeight: 800 })).toBe(false)
     expect(isNearBottom({ scrollTop: 400, clientHeight: 300, scrollHeight: 800 }, 50)).toBe(false)
+  })
+})
+
+describe('isRoomViewed', () => {
+  it('is true only when sidebar is open, messages are expanded and the room is active', () => {
+    expect(isRoomViewed(true, true, 'dm:a', 'dm:a')).toBe(true)
+    expect(isRoomViewed(false, true, 'dm:a', 'dm:a')).toBe(false)
+    expect(isRoomViewed(true, false, 'dm:a', 'dm:a')).toBe(false)
+    expect(isRoomViewed(true, true, 'dm:b', 'dm:a')).toBe(false)
+    expect(isRoomViewed(true, true, undefined, 'dm:a')).toBe(false)
+  })
+})
+
+describe('recordUnread', () => {
+  it('increments only DM rooms from another person when not viewed, without mutating', () => {
+    const initial = {}
+    const next = recordUnread(initial, 'dm:a', false, false)
+    expect(initial).toEqual({})
+    expect(next).toEqual({ 'dm:a': 1 })
+    expect(recordUnread(next, 'dm:a', false, false)).toEqual({ 'dm:a': 2 })
+  })
+
+  it('ignores global and zone rooms', () => {
+    const initial = { 'dm:a': 1 }
+    expect(recordUnread(initial, 'global', false, false)).toBe(initial)
+    expect(recordUnread(initial, 'zone:1', false, false)).toBe(initial)
+  })
+
+  it('ignores own DM messages', () => {
+    const initial = { 'dm:a': 1 }
+    expect(recordUnread(initial, 'dm:a', true, false)).toBe(initial)
+  })
+
+  it('clears the DM room when currently viewed', () => {
+    expect(recordUnread({ 'dm:a': 3, 'dm:b': 1 }, 'dm:a', false, true)).toEqual({ 'dm:b': 1 })
+  })
+})
+
+describe('clearUnread', () => {
+  it('removes the room key without mutating and keeps the reference when absent', () => {
+    const initial = { 'dm:a': 2, 'dm:b': 1 }
+    expect(clearUnread(initial, 'dm:c')).toBe(initial)
+    expect(clearUnread(initial, 'dm:a')).toEqual({ 'dm:b': 1 })
+    expect(initial).toEqual({ 'dm:a': 2, 'dm:b': 1 })
+  })
+})
+
+describe('totalUnread', () => {
+  it('sums positive DM counts only', () => {
+    expect(totalUnread({})).toBe(0)
+    expect(totalUnread({ 'dm:a': 2, 'dm:b': 5, 'global': 9, 'zone:1': 4, 'dm:zero': 0 })).toBe(7)
+  })
+})
+
+describe('formatUnreadBadge', () => {
+  it('returns undefined at or below zero, exact numbers up to cap, and cap+ above', () => {
+    expect(formatUnreadBadge(0)).toBeUndefined()
+    expect(formatUnreadBadge(-1)).toBeUndefined()
+    expect(formatUnreadBadge(1)).toBe('1')
+    expect(formatUnreadBadge(UNREAD_BADGE_CAP)).toBe('99')
+    expect(formatUnreadBadge(UNREAD_BADGE_CAP + 1)).toBe('99+')
+    expect(formatUnreadBadge(10, 5)).toBe('5+')
   })
 })

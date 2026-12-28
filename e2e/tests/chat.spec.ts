@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { newPlayer } from '../support/accounts'
-import { enterTheOffice, position } from '../support/game'
+import { enterTheOffice, position, teleport } from '../support/game'
+import { OUTSIDE_ZONES, privateZoneCenter, privateZoneLabel } from '../support/zones'
 
 const SIDEBAR_WIDTH = 380
 
@@ -159,4 +160,78 @@ test('reloading the page clears the history', async ({ browser }) => {
   await openGlobal(page)
   await expect(page.locator('.message')).toHaveCount(0)
   await context.close()
+})
+
+/** Opens the sidebar and expands Messages, leaving the list on screen. */
+async function openMessages(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'People', exact: true }).click()
+  await page.getByRole('button', { name: 'Messages', exact: true }).click()
+}
+
+test('inside a private zone the list shows Global, the zone room by its label, and leaving removes it', async ({ browser }) => {
+  const { page, context } = await newPlayer(browser, 'ChatZoneList')
+  await enterTheOffice(page)
+  await openMessages(page)
+  const label = privateZoneLabel('desk-01')
+  const rows = page.locator('.room-row .room-title')
+
+  await expect(rows).toHaveText(['Global'])
+
+  await test.step('entering the zone adds its room right after Global', async () => {
+    await teleport(page, privateZoneCenter('desk-01'))
+    await expect(rows).toHaveText(['Global', label])
+  })
+
+  await test.step('leaving to the open floor removes it', async () => {
+    await teleport(page, OUTSIDE_ZONES)
+    await expect(rows).toHaveText(['Global'])
+  })
+
+  await test.step('an open zone room goes back to the list on leaving', async () => {
+    await teleport(page, privateZoneCenter('desk-01'))
+    await page.getByRole('button', { name: label }).click()
+    await expect(page.getByRole('heading', { name: label })).toBeVisible()
+    await teleport(page, OUTSIDE_ZONES)
+    await expect(page.getByRole('button', { name: 'Back' })).toHaveCount(0)
+    await expect(rows).toHaveText(['Global'])
+  })
+  await context.close()
+})
+
+test('a zone message reaches only who is in the zone, and coming back shows the history', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'ChatZoneAna')
+  const bruno = await newPlayer(browser, 'ChatZoneBruno')
+  const carla = await newPlayer(browser, 'ChatZoneCarla')
+  for (const player of [ana, bruno, carla])
+    await enterTheOffice(player.page)
+  const label = privateZoneLabel('desk-01')
+  const desk = privateZoneCenter('desk-01')
+  await teleport(ana.page, desk)
+  await teleport(bruno.page, desk)
+  await openMessages(ana.page)
+  await openMessages(bruno.page)
+  await openMessages(carla.page)
+  await ana.page.getByRole('button', { name: label }).click()
+  await bruno.page.getByRole('button', { name: label }).click()
+
+  await test.step('sent right after entering, the message is not dropped and reaches the zone only', async () => {
+    await ana.page.getByRole('textbox', { name: 'Message' }).fill('only the desk')
+    await ana.page.getByRole('button', { name: 'Send' }).click()
+    await expect(ana.page.locator('.message-text', { hasText: 'only the desk' })).toBeVisible()
+    await expect(bruno.page.locator('.message-text', { hasText: 'only the desk' })).toBeVisible()
+    await expect(carla.page.getByRole('button', { name: label })).toHaveCount(0)
+    await carla.page.getByRole('button', { name: 'Global' }).click()
+    await expect(carla.page.locator('.message')).toHaveCount(0)
+  })
+
+  await test.step('leaving and coming back shows the earlier history', async () => {
+    await teleport(ana.page, OUTSIDE_ZONES)
+    await expect(ana.page.getByRole('button', { name: 'Back' })).toHaveCount(0)
+    await teleport(ana.page, desk)
+    await ana.page.getByRole('button', { name: label }).click()
+    await expect(ana.page.locator('.message-text', { hasText: 'only the desk' })).toBeVisible()
+  })
+  await ana.context.close()
+  await bruno.context.close()
+  await carla.context.close()
 })

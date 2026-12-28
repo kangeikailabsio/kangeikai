@@ -1,6 +1,5 @@
 <script lang='ts'>
   import type { ChatRoomKey, ChatRoomSummary } from '$lib/chat/chat-model'
-  import { roomTitle } from '$lib/chat/chat-model'
 
   interface Props {
     rooms: readonly ChatRoomSummary[]
@@ -14,7 +13,7 @@
   {#each rooms as room (room.key)}
     <li>
       <button type='button' class='room-row' onclick={() => onOpen(room.key)}>
-        <span class='room-title'>{roomTitle(room.key)}</span>
+        <span class='room-title'>{room.title}</span>
         {#if room.lastMessage}
           <span class='room-preview'>{room.lastMessage.fromDisplayName}: {room.lastMessage.text}</span>
         {/if}

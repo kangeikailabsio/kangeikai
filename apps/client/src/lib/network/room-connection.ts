@@ -322,10 +322,16 @@ export class RoomConnection {
   /**
    * Asks the server to deliver a chat message. Nothing is shown until the server echoes it back
    * (`onChatMessageReceived`): the server decides who may talk to whom, so there is no optimistic append.
+   * A zone message first sends the still-pending position (as for the LiveKit token, issue #134): the
+   * server checks the zone against the last position it received, so a message sent right after
+   * entering the zone could otherwise be judged against a stale one and dropped.
    */
   sendChatMessage(payload: SendChatMessagePayload): void {
-    if (this.room)
-      sendToServer(this.room, 'sendChatMessage', payload)
+    if (!this.room)
+      return
+    if (payload.scope === 'zone')
+      this.flushPendingState()
+    sendToServer(this.room, 'sendChatMessage', payload)
   }
 
   private bindRemoteAvatarEvents(room: Room<OfficeRoomLike, OfficeRoomStateShape>): void {

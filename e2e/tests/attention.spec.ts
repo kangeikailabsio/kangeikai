@@ -4,7 +4,7 @@ import { newPlayer } from '../support/accounts'
 import { enterTheOffice } from '../support/game'
 
 async function getAttention(sender: Page, recipient: string): Promise<void> {
-  await sender.getByRole('button', { name: 'People' }).click()
+  await sender.getByRole('button', { name: 'People', exact: true }).click()
   await sender.getByRole('button', { name: new RegExp(`^${recipient}`) }).click()
   await sender.getByRole('button', { name: 'Get Attention' }).click()
 }

@@ -8,7 +8,7 @@ test('two accounts in the office see each other in the members list', async ({ b
   await enterTheOffice(ana.page)
   await enterTheOffice(bruno.page)
 
-  await ana.page.getByRole('button', { name: 'People' }).click()
+  await ana.page.getByRole('button', { name: 'People', exact: true }).click()
 
   await expect(ana.page.getByText(/People \(2\)/)).toBeVisible()
   await expect(ana.page.locator('.member-name', { hasText: 'Bruno' })).toBeVisible()

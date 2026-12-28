@@ -2,12 +2,14 @@ import type { OfficePayload, ToServerMessageName } from '@kangeikai/shared'
 import type { Client } from 'colyseus'
 import type { AuthenticatedUser, Authenticator } from '../auth/authenticator'
 import type { MovementRules, Point } from '../movement/movement-guard'
+import { randomUUID } from 'node:crypto'
 import process from 'node:process'
 import { POOL_COMMAND, POOL_EVENT } from '@kangeikai/game-pool/protocol'
 import { PoolManager } from '@kangeikai/game-pool/server'
 import { CLOSE_CODE_SESSION_REPLACED, officeJoinOptionsSchema, parseOfficeMessage, privateZoneAt, ReactionCooldown, resolveRespawnPoint, sendToClient } from '@kangeikai/shared'
 import { CloseCode, Room } from 'colyseus'
 import * as v from 'valibot'
+import { RateLimiter } from '../http/rate-limiter'
 import { colliders, gameTables, mapSize, privateZones, respawnAreas } from '../map-zones'
 import { acceptMove, isWalkable, newBudget } from '../movement/movement-guard'
 import { computeSessionProof } from '../session-proof'
@@ -38,6 +40,10 @@ export function setOfficeRoomLastPositions(next: LastPositionStore): void {
 /** What a position is checked against: the map's size and its `collisions` layer (issue #255). */
 const movementRules: MovementRules = { colliders, mapWidth: mapSize.width, mapHeight: mapSize.height }
 
+/** Chat flood guard (ADR D3): at most this many messages per session in each fixed window. */
+const CHAT_RATE_LIMIT_MAX = 5
+const CHAT_RATE_LIMIT_WINDOW_MS = 5000
+
 /** Bounded reconnection grace period for an ungraceful disconnect (FR-005, FR-008, FR-009). */
 const RECONNECTION_GRACE_PERIOD_SECONDS = 15
 
@@ -49,6 +55,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
    */
   private readonly allowTeleport = process.env.E2E_ALLOW_TELEPORT === 'true'
   private readonly reactionCooldown = new ReactionCooldown()
+  private readonly chatRateLimiter = new RateLimiter(CHAT_RATE_LIMIT_MAX, CHAT_RATE_LIMIT_WINDOW_MS)
 
   onCreate(): void {
     this.setState(new OfficeRoomState())
@@ -156,9 +163,39 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
       this.broadcast('reactionReceived', message, { except: client })
     })
 
-    // Placeholder: chat routing (global, zone, dm) arrives in a later card. Registered now so the
-    // protocol's "every toServer message has a handler" invariant holds; messages are dropped.
-    this.onClientMessage('sendChatMessage', () => {})
+    this.onClientMessage('sendChatMessage', (client, payload) => {
+      const sender = this.state.players.get(client.sessionId)
+      if (!sender || sender.presence === 'busy') {
+        return
+      }
+
+      // Every attempt counts, including the ones dropped below, so probing scopes does not dodge the limit.
+      if (!this.chatRateLimiter.check(client.sessionId).allowed) {
+        return
+      }
+
+      const recipients = this.chatRecipients(client, sender, payload)
+      if (!recipients) {
+        return
+      }
+
+      // The server sets everything but the text: id, sender identity and time are never taken from the client.
+      const base = {
+        id: randomUUID(),
+        fromSessionId: client.sessionId,
+        fromDisplayName: sender.displayName,
+        text: payload.text,
+        timestamp: Date.now(),
+      }
+      const message: OfficePayload<'chatMessageReceived'> = payload.scope === 'global'
+        ? { ...base, scope: 'global' }
+        : payload.scope === 'zone'
+          ? { ...base, scope: 'zone', zoneId: payload.zoneId }
+          : { ...base, scope: 'dm', targetSessionId: payload.targetSessionId }
+      for (const recipient of recipients) {
+        sendToClient(recipient, 'chatMessageReceived', message)
+      }
+    })
   }
 
   /**
@@ -286,6 +323,39 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
     return privateZoneAt(privateZones, avatar.x, avatar.y)?.id === zoneId
   }
 
+  /**
+   * Who receives a chat message, the sender included (the echo), or `null` when it must be dropped.
+   * Only people who are `available` receive anything; a zone message needs the sender to be inside
+   * that zone right now, judged by the server's own position and not by the `zoneId` claimed.
+   */
+  private chatRecipients(sender: Client, senderAvatar: AvatarSchema, payload: OfficePayload<'sendChatMessage'>): Client[] | null {
+    const isAvailable = (client: Client): boolean => this.state.players.get(client.sessionId)?.presence === 'available'
+
+    if (payload.scope === 'global') {
+      return this.clients.filter(isAvailable)
+    }
+
+    if (payload.scope === 'zone') {
+      const zoneId = privateZoneAt(privateZones, senderAvatar.x, senderAvatar.y)?.id
+      if (zoneId === undefined || zoneId !== payload.zoneId) {
+        return null
+      }
+      return this.clients.filter((client) => {
+        const avatar = this.state.players.get(client.sessionId)
+        return avatar?.presence === 'available' && privateZoneAt(privateZones, avatar.x, avatar.y)?.id === zoneId
+      })
+    }
+
+    if (payload.targetSessionId === sender.sessionId) {
+      return null
+    }
+    const target = this.clients.getById(payload.targetSessionId)
+    if (!target || !isAvailable(target)) {
+      return null
+    }
+    return [target, sender]
+  }
+
   async onLeave(client: Client, code?: number): Promise<void> {
     const avatar = this.state.players.get(client.sessionId)
     // However the person left (a refresh, a closed tab, a dropped connection), remember where, so
@@ -294,6 +364,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
       lastPositions.remember(avatar.userId, { x: avatar.x, y: avatar.y })
     this.state.players.delete(client.sessionId)
     this.reactionCooldown.clear(client.sessionId)
+    this.chatRateLimiter.delete(client.sessionId)
 
     if (!avatar || code === CloseCode.CONSENTED) {
       this.pool.leave(client.sessionId)
@@ -315,6 +386,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
 
   onDispose(): void {
     this.reactionCooldown.clearAll()
+    this.chatRateLimiter.clear()
     this.pool.dispose()
   }
 }

@@ -36,6 +36,16 @@ export class RateLimiter {
     return { allowed: true }
   }
 
+  /** Forgets `key`, so its next call starts a fresh window (for example when its owner leaves). */
+  delete(key: string): void {
+    this.windows.delete(key)
+  }
+
+  /** Forgets every key. */
+  clear(): void {
+    this.windows.clear()
+  }
+
   /** How many keys are being tracked (for tests). */
   get size(): number {
     return this.windows.size

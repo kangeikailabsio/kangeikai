@@ -33,14 +33,22 @@ test('the sidebar has two independent accordions: People open, Messages closed',
     const sidebarBox = await page.locator('.members-sidebar').boundingBox()
     const peopleBox = await page.locator('.people-accordion').boundingBox()
     const messagesHeaderBox = await page.locator('.members-header', { has: messages }).boundingBox()
-    const bodyMetrics = await page.locator('.members-body').evaluate(el => ({
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    }))
+    const bodyMetrics = await page.locator('.members-body').evaluate((el) => {
+      const contentHeight = Array.from(el.children).reduce((sum, child) => {
+        const style = getComputedStyle(child)
+        return sum + child.getBoundingClientRect().height + Number.parseFloat(style.marginTop) + Number.parseFloat(style.marginBottom)
+      }, 0)
+      return {
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        contentHeight,
+      }
+    })
     expect(sidebarBox).not.toBeNull()
     expect(peopleBox).not.toBeNull()
     expect(messagesHeaderBox).not.toBeNull()
     expect(bodyMetrics.scrollHeight).toBeLessThanOrEqual(bodyMetrics.clientHeight)
+    expect(Math.abs(bodyMetrics.clientHeight - bodyMetrics.contentHeight)).toBeLessThanOrEqual(2)
     expect(peopleBox!.height).toBeLessThanOrEqual(sidebarBox!.height / 2 + 1)
     expect(Math.abs(messagesHeaderBox!.y - (peopleBox!.y + peopleBox!.height))).toBeLessThanOrEqual(2)
     expect(messagesHeaderBox!.y + messagesHeaderBox!.height).toBeLessThan(sidebarBox!.y + sidebarBox!.height - 100)
@@ -67,9 +75,9 @@ test('the sidebar has two independent accordions: People open, Messages closed',
     await expect(page.locator('.members-body')).toHaveCSS('overflow-y', 'auto')
     expect(Math.abs(messagesHeaderBox!.y - (peopleBox!.y + peopleBox!.height))).toBeLessThanOrEqual(2)
 
-    if (originalViewport)
-      await page.setViewportSize(originalViewport)
-    await expect.poll(async () => (await page.locator('.members-sidebar').boundingBox())?.height).toBe(originalViewport?.height ?? 720)
+    const restoredViewport = originalViewport ?? { width: 1280, height: 720 }
+    await page.setViewportSize(restoredViewport)
+    await expect.poll(async () => (await page.locator('.members-sidebar').boundingBox())?.height).toBe(restoredViewport.height)
   })
 
   await test.step('both can be open at once, each with its own scroll', async () => {

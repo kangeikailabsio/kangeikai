@@ -155,6 +155,10 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
       }
       this.broadcast('reactionReceived', message, { except: client })
     })
+
+    // Placeholder: chat routing (global, zone, dm) arrives in a later card. Registered now so the
+    // protocol's "every toServer message has a handler" invariant holds; messages are dropped.
+    this.onClientMessage('sendChatMessage', () => {})
   }
 
   /**

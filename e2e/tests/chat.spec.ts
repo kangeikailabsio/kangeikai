@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { newPlayer } from '../support/accounts'
+import { leavePrivateZone } from '../support/calls'
 import { enterTheOffice, position, teleport } from '../support/game'
 import { OUTSIDE_ZONES, privateZoneCenter, privateZoneLabel } from '../support/zones'
 
@@ -285,6 +286,7 @@ test('a zone message reaches only who is in the zone, and coming back shows the 
     await ana.page.locator('#messages-panel').getByRole('button', { name: label }).click()
     await expect(ana.page.locator('.message-text', { hasText: 'only the desk' })).toBeVisible()
   })
+  await leavePrivateZone(ana.page, bruno.page)
   await ana.context.close()
   await bruno.context.close()
   await carla.context.close()
@@ -339,6 +341,7 @@ test('global and zone messages do not show unread indicators', async ({ browser 
     await expect(brunoPeople.locator('.unread-dot')).toHaveCount(0)
   })
 
+  await leavePrivateZone(ana.page, bruno.page)
   await ana.context.close()
   await bruno.context.close()
 })
@@ -395,6 +398,7 @@ test('channels show a green unseen dot when a message arrives after leaving the 
     await expect(brunoZoneRow.locator('.unseen-dot')).toHaveCount(0)
   })
 
+  await leavePrivateZone(ana.page, bruno.page)
   await ana.context.close()
   await bruno.context.close()
 })
@@ -599,6 +603,7 @@ test('when local user is Busy, Messages collapses and is disabled, DM triggers a
     await expect(profileOf(ana.page).getByRole('button', { name: 'Message', exact: true })).toBeEnabled()
   })
 
+  await leavePrivateZone(ana.page, bruno.page)
   await ana.context.close()
   await bruno.context.close()
 })

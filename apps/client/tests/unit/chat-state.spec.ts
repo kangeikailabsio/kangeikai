@@ -67,7 +67,7 @@ describe('chatState zone room', () => {
 })
 
 describe('chatState.send', () => {
-  it('sends to global and to the current zone only', () => {
+  it('sends to global, the current zone and a private peer only', () => {
     const { sendChatMessage, off } = setup()
     chatState.send('global', 'a')
     expect(sendChatMessage).toHaveBeenLastCalledWith({ scope: 'global', text: 'a' })
@@ -77,8 +77,41 @@ describe('chatState.send', () => {
     chatState.send('zone:7', 'b')
     expect(sendChatMessage).toHaveBeenLastCalledWith({ scope: 'zone', zoneId: 7, text: 'b' })
     chatState.send('zone:8', 'c')
-    chatState.send('dm:x', 'd')
     expect(sendChatMessage).toHaveBeenCalledTimes(2)
+    chatState.send('dm:x', 'd')
+    expect(sendChatMessage).toHaveBeenLastCalledWith({ scope: 'dm', targetSessionId: 'x', text: 'd' })
     off()
+  })
+})
+
+describe('chatState private rooms', () => {
+  it('openDm creates the room, opens it and expands Messages', () => {
+    chatState.setZone(zone)
+    chatState.openDm('peer', 'Bia')
+    expect(chatState.openRoom).toBe('dm:peer')
+    expect(chatState.messagesExpanded).toBe(true)
+    expect(chatState.roomList.map(room => room.key)).toEqual(['global', 'zone:7', 'dm:peer'])
+    expect(chatState.titleOf('dm:peer')).toBe('Bia')
+  })
+
+  it('sends a private message to the peer of the room', () => {
+    const { sendChatMessage, off } = setup()
+    chatState.send('dm:peer', 'oi')
+    expect(sendChatMessage).toHaveBeenCalledWith({ scope: 'dm', targetSessionId: 'peer', text: 'oi' })
+    off()
+  })
+
+  it('names a conversation started by the other person and files it under them', () => {
+    const { receive, off } = setup()
+    receive({ id: 'd1', scope: 'dm', targetSessionId: 'me', fromSessionId: 'peer', fromDisplayName: 'Bia', text: 'oi', timestamp: 1 })
+    expect(chatState.roomList.map(room => room.title)).toEqual(['Global', 'Bia'])
+    off()
+  })
+
+  it('reset forgets names and collapses Messages', () => {
+    chatState.openDm('peer', 'Bia')
+    chatState.reset()
+    expect(chatState.messagesExpanded).toBe(false)
+    expect(chatState.titleOf('dm:peer')).toBe('Private message')
   })
 })

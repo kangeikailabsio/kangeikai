@@ -475,6 +475,12 @@
     officeScene?.sendAttention(sessionId)
   }
 
+  /** Opens the sidebar on the private conversation with this person (from their profile panel). */
+  function openDirectMessage(sessionId: string, name: string): void {
+    chatState.openDm(sessionId, name)
+    membersOpen = true
+  }
+
   function reactWithEmoji(codepoint: string): void {
     const officeScene = game?.scene.getScene('office') as OfficeScene | undefined
     officeScene?.reactWithEmoji(codepoint)
@@ -504,8 +510,8 @@
       <div class='hud-strip' bind:clientHeight={stripHeight}><AvatarVideoOverlay /></div>
       <ScreenShareOverlay />
       <BusyOverlay active={localPresence === 'busy'} />
-      <MembersSidebar open={membersOpen} />
-      <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} />
+      <MembersSidebar open={membersOpen} {connectionState} />
+      <AvatarProfilePanel onGoTo={goToAvatar} onToggleFollow={toggleFollowAvatar} onSayHello={sendHello} onGetAttention={sendAttention} onMessage={openDirectMessage} />
       {#if gameSessionState.open}<PoolOverlay />{/if}
       <!-- Top left: who you follow, then the diagnostics, stacked so they never cover each other. -->
       <div class='hud-corner'>

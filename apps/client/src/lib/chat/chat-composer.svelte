@@ -5,9 +5,11 @@
 
   interface Props {
     onSend: (text: string) => void
+    /** Locks the field and Send (a private conversation that cannot take messages); the draft stays. */
+    disabled?: boolean
   }
 
-  const { onSend }: Props = $props()
+  const { onSend, disabled = false }: Props = $props()
 
   let text = $state('')
   let field = $state<HTMLTextAreaElement>()
@@ -26,7 +28,7 @@
   }
 
   function submit(): void {
-    if (!canSend(text))
+    if (disabled || !canSend(text))
       return
     onSend(text)
     text = ''
@@ -55,12 +57,13 @@
     class='composer-field'
     rows='1'
     maxlength={CHAT_MAX_MESSAGE_LENGTH}
+    {disabled}
     aria-label='Message'
     placeholder='Write a message'
     oninput={resize}
     onkeydown={onKeydown}
   ></textarea>
-  <button type='submit' class='composer-send' disabled={!canSend(text)}>Send</button>
+  <button type='submit' class='composer-send' disabled={disabled || !canSend(text)}>Send</button>
 </form>
 
 <style>
@@ -83,6 +86,12 @@
     line-height: 1.4;
     overflow-y: hidden;
     resize: none;
+  }
+
+  .composer-field:disabled {
+    background: var(--ink-2);
+    color: var(--muted);
+    cursor: not-allowed;
   }
 
   .composer-field:focus-visible {

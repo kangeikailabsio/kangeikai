@@ -1,5 +1,8 @@
 <script lang='ts'>
+  import type { ChatRoomKey } from '$lib/chat/chat-model'
+  import type { ConnectionState } from '$lib/network/room-connection'
   import type { RosterPerson } from '$lib/people/roster'
+  import { dmNotice, dmStatus, peerOf } from '$lib/chat/chat-model'
   import ChatRoomList from '$lib/chat/chat-room-list.svelte'
   import ChatRoomView from '$lib/chat/chat-room-view.svelte'
   import { chatState } from '$lib/chat/chat-state.svelte'
@@ -8,17 +11,19 @@
   import { placeLines } from '$lib/people/isotype'
   import IsotypeBlock from '$lib/people/isotype-block.svelte'
   import { rosterState } from '$lib/people/roster-state.svelte'
+  import PixelIcon from '$lib/ui/pixel-icon.svelte'
   import PresenceFigure from '$lib/ui/presence-figure.svelte'
 
   interface Props {
     open: boolean
+    /** Our own connection: a private conversation cannot send while it is down. */
+    connectionState?: ConnectionState
   }
 
-  const { open }: Props = $props()
+  const { open, connectionState = 'connected' }: Props = $props()
 
   // Each accordion opens and closes on its own: People starts open, Messages closed.
   let peopleExpanded = $state(true)
-  let messagesExpanded = $state(false)
 
   /**
    * The portrait is the head and collar of the 64px frame: the head spans about rows 14 to 46 of it,
@@ -28,6 +33,15 @@
   const PORTRAIT_OFFSET_Y = 14
 
   const displayName = (person: RosterPerson): string => person.isLocal ? 'You' : person.name
+
+  /**
+   * The warning for the open room when it is a private conversation that cannot take messages
+   * (the other person busy or gone, or our own connection down), else `undefined`.
+   */
+  function roomNotice(key: ChatRoomKey): string | undefined {
+    const peer = peerOf(key)
+    return peer === undefined ? undefined : dmNotice(dmStatus(peer, rosterState.people, connectionState), chatState.titleOf(key))
+  }
 
   /** What a screen reader says for the row: the name, the state, then the place. */
   function rowLabel(person: RosterPerson): string {
@@ -50,7 +64,7 @@
         <IsotypeBlock lines={placeLines(rosterState.people, rosterState.lineOrder)} />
         <ul class='members-list'>
           {#each rosterState.people as person (person.sessionId)}
-            <li>
+            <li class='member-item'>
               <button
                 type='button'
                 class='member-row'
@@ -73,23 +87,30 @@
                   <span class='member-presence'>Busy</span>
                 {/if}
               </button>
+              <!-- A sibling of the row, never inside it: buttons do not nest. Not offered for yourself. -->
+              {#if !person.isLocal}
+                <button type='button' class='member-message' aria-label='Message {person.name}' title='Message {person.name}' onclick={() => chatState.openDm(person.sessionId, person.name)}>
+                  <PixelIcon name='chat' />
+                </button>
+              {/if}
             </li>
           {/each}
         </ul>
       </div>
     </section>
 
-    <section class='accordion' class:expanded={messagesExpanded}>
+    <section class='accordion' class:expanded={chatState.messagesExpanded}>
       <h2 class='members-header'>
-        <button type='button' class='accordion-toggle' aria-expanded={messagesExpanded} aria-controls='messages-panel' onclick={() => (messagesExpanded = !messagesExpanded)}>
+        <button type='button' class='accordion-toggle' aria-expanded={chatState.messagesExpanded} aria-controls='messages-panel' onclick={() => (chatState.messagesExpanded = !chatState.messagesExpanded)}>
           <span>Messages</span>
-          <span class='accordion-chevron' aria-hidden='true'>{messagesExpanded ? '▾' : '▸'}</span>
+          <span class='accordion-chevron' aria-hidden='true'>{chatState.messagesExpanded ? '▾' : '▸'}</span>
         </button>
       </h2>
-      <div id='messages-panel' class='accordion-panel messages-body' hidden={!messagesExpanded}>
+      <div id='messages-panel' class='accordion-panel messages-body' hidden={!chatState.messagesExpanded}>
         {#if chatState.openRoom}
           {@const roomKey = chatState.openRoom}
-          <ChatRoomView title={chatState.titleOf(roomKey)} messages={chatState.rooms[roomKey] ?? []} onBack={() => chatState.back()} onSend={text => chatState.send(roomKey, text)} />
+          {@const notice = roomNotice(roomKey)}
+          <ChatRoomView title={chatState.titleOf(roomKey)} messages={chatState.rooms[roomKey] ?? []} onBack={() => chatState.back()} onSend={text => chatState.send(roomKey, text)} {notice} sendDisabled={notice !== undefined} />
         {:else}
           <div class='messages-scroll'>
             <ChatRoomList rooms={chatState.roomList} onOpen={key => chatState.open(key)} />
@@ -182,11 +203,38 @@
     list-style: none;
   }
 
-  .member-row {
+  .member-item {
     display: flex;
     align-items: center;
+  }
+
+  .member-message {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin-right: var(--space-4);
+    padding: var(--space-2);
+    border: 2px solid var(--ink-3);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .member-message:hover {
+    background: var(--ink-2);
+  }
+
+  .member-message:focus-visible {
+    outline: 2px solid var(--focus);
+  }
+
+  .member-row {
+    display: flex;
+    flex: 1;
+    align-items: center;
     gap: var(--space-2);
-    width: 100%;
+    min-width: 0;
     padding: var(--space-2) var(--space-4);
     border: 0;
     background: transparent;

@@ -261,7 +261,10 @@ test('global and zone messages do not show unread indicators', async ({ browser 
     await expect(brunoMessages.locator('.unread-badge')).toHaveCount(0)
 
     await brunoMessages.click()
+    await expect(bruno.page.getByRole('button', { name: 'Global' }).locator('.room-preview', { hasText: 'global ping' })).toBeVisible()
     await expect(bruno.page.locator('.room-row .unread-badge')).toHaveCount(0)
+    await expect(brunoMessages.locator('.unread-badge')).toHaveCount(0)
+    await expect(brunoPeople.locator('.unread-dot')).toHaveCount(0)
   })
 
   await test.step('receiving a zone message with Messages collapsed shows no dot or badge', async () => {
@@ -276,7 +279,10 @@ test('global and zone messages do not show unread indicators', async ({ browser 
     await expect(bruno.page.getByRole('button', { name: 'Messages', exact: true }).locator('.unread-badge')).toHaveCount(0)
 
     await bruno.page.getByRole('button', { name: 'Messages', exact: true }).click()
+    await expect(bruno.page.getByRole('button', { name: label }).locator('.room-preview', { hasText: 'zone ping' })).toBeVisible()
     await expect(bruno.page.locator('.room-row .unread-badge')).toHaveCount(0)
+    await expect(bruno.page.getByRole('button', { name: 'Messages', exact: true }).locator('.unread-badge')).toHaveCount(0)
+    await expect(brunoPeople.locator('.unread-dot')).toHaveCount(0)
   })
 
   await ana.context.close()

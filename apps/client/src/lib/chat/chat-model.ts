@@ -35,6 +35,36 @@ export type ChatRooms = Readonly<Record<string, readonly ChatMessage[]>>
 /** Unread direct-message counts by `dm:<peerSessionId>` room key. */
 export type UnreadCounts = Readonly<Record<string, number>>
 
+/** Timestamp of the last message present when the user exited each channel's chat context. */
+export type LastViewedAt = Readonly<Record<string, number>>
+
+/**
+ * Records `timestamp` as the last viewed message time for `roomKey` (never moving backwards).
+ * Non-positive timestamps are ignored when no entry exists yet. Never mutates.
+ */
+export function markRoomViewed(lastViewedAt: LastViewedAt, roomKey: ChatRoomKey, timestamp: number): LastViewedAt {
+  const previous = lastViewedAt[roomKey]
+  if (previous !== undefined && timestamp <= previous)
+    return lastViewedAt
+  if (previous === undefined && timestamp <= 0)
+    return lastViewedAt
+  return { ...lastViewedAt, [roomKey]: timestamp }
+}
+
+/**
+ * Whether a channel has a message newer than the last time the user exited its chat context.
+ * Returns `false` when the room has no messages.
+ */
+export function hasUnseenMessage(
+  lastMessage: ChatMessage | undefined,
+  lastViewedAt: LastViewedAt,
+  roomKey: ChatRoomKey,
+): boolean {
+  if (!lastMessage)
+    return false
+  return lastMessage.timestamp > (lastViewedAt[roomKey] ?? 0)
+}
+
 /**
  * Whether a room is currently visible to the person: the sidebar is open, the Messages accordion is
  * expanded, and that room is the active one.

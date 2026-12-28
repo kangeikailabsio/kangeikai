@@ -458,7 +458,7 @@ test('when local user is Busy, Messages collapses and is disabled, DM triggers a
     await expect(bruno.page.locator('.message-text', { hasText: 'global while busy' })).toBeVisible()
 
     await bruno.page.getByRole('button', { name: 'Back' }).click()
-    await bruno.page.getByRole('button', { name: label }).click()
+    await bruno.page.getByRole('button', { name: label, exact: true }).click()
     await bruno.page.getByRole('textbox', { name: 'Message' }).fill('zone while busy')
     await bruno.page.getByRole('button', { name: 'Send' }).click()
     await expect(bruno.page.locator('.message-text', { hasText: 'zone while busy' })).toBeVisible()
@@ -482,7 +482,7 @@ test('when local user is Busy, Messages collapses and is disabled, DM triggers a
     await expect(ana.page.locator('.message')).toHaveCount(0)
     await ana.page.getByRole('button', { name: 'Back' }).click()
 
-    await ana.page.getByRole('button', { name: label }).click()
+    await ana.page.getByRole('button', { name: label, exact: true }).click()
     await expect(ana.page.locator('.message')).toHaveCount(0)
 
     await ana.page.getByRole('button', { name: /^LocalBusyBruno / }).click()

@@ -203,6 +203,110 @@ describe('chatState unread DM counts', () => {
   })
 })
 
+describe('chatState unseen channel messages', () => {
+  it('flags a room when a message arrives without having exited it yet', () => {
+    const { receive, off } = setup()
+    expect(chatState.hasUnseen('global')).toBe(false)
+    receive({ id: 'g1', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'hi', timestamp: 10 })
+    expect(chatState.hasUnseen('global')).toBe(true)
+    off()
+  })
+
+  it('tracks lastViewedAt on back() and flags only newer messages', () => {
+    const { receive, off } = setup()
+    chatState.membersOpen = true
+    chatState.messagesExpanded = true
+    chatState.open('global')
+    receive({ id: 'g1', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'hi', timestamp: 10 })
+
+    chatState.back()
+    expect(chatState.lastViewedAt.global).toBe(10)
+    expect(chatState.hasUnseen('global')).toBe(false)
+
+    receive({ id: 'g2', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'again', timestamp: 20 })
+    expect(chatState.hasUnseen('global')).toBe(true)
+    off()
+  })
+
+  it('records lastViewedAt when switching rooms with open() or openDm()', () => {
+    const { receive, off } = setup()
+    chatState.setZone(zone)
+    chatState.membersOpen = true
+    chatState.messagesExpanded = true
+    chatState.open('global')
+    receive({ id: 'g1', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'hi', timestamp: 10 })
+
+    chatState.open('zone:7')
+    expect(chatState.lastViewedAt.global).toBe(10)
+    expect(chatState.hasUnseen('global')).toBe(false)
+
+    receive({ id: 'z1', scope: 'zone', zoneId: 7, fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'desk', timestamp: 15 })
+    chatState.openDm('ana', 'Ana')
+    expect(chatState.lastViewedAt['zone:7']).toBe(15)
+    expect(chatState.hasUnseen('zone:7')).toBe(false)
+    off()
+  })
+
+  it('records lastViewedAt when collapsing Messages or closing the sidebar', () => {
+    const { receive, off } = setup()
+    chatState.membersOpen = true
+    chatState.messagesExpanded = true
+    chatState.open('global')
+    receive({ id: 'g1', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'hi', timestamp: 10 })
+
+    chatState.messagesExpanded = false
+    expect(chatState.lastViewedAt.global).toBe(10)
+
+    chatState.messagesExpanded = true
+    receive({ id: 'g2', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'two', timestamp: 25 })
+    chatState.membersOpen = false
+    expect(chatState.lastViewedAt.global).toBe(25)
+    expect(chatState.hasUnseen('global')).toBe(false)
+    off()
+  })
+
+  it('records lastViewedAt when leaving the active zone room', () => {
+    const { receive, off } = setup()
+    chatState.setZone(zone)
+    chatState.membersOpen = true
+    chatState.messagesExpanded = true
+    chatState.open('zone:7')
+    receive({ id: 'z1', scope: 'zone', zoneId: 7, fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'desk', timestamp: 30 })
+
+    chatState.setZone(undefined)
+    expect(chatState.lastViewedAt['zone:7']).toBe(30)
+    expect(chatState.hasUnseen('zone:7')).toBe(false)
+
+    receive({ id: 'z2', scope: 'zone', zoneId: 7, fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'later', timestamp: 40 })
+    expect(chatState.hasUnseen('zone:7')).toBe(true)
+    off()
+  })
+
+  it('does not advance lastViewedAt when the room was not actually visible on exit', () => {
+    const { receive, off } = setup()
+    receive({ id: 'g1', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'hi', timestamp: 10 })
+    chatState.open('global')
+    chatState.back()
+    expect(chatState.lastViewedAt).toEqual({})
+    expect(chatState.hasUnseen('global')).toBe(true)
+    off()
+  })
+
+  it('reset clears lastViewedAt', () => {
+    const { receive, off } = setup()
+    chatState.membersOpen = true
+    chatState.messagesExpanded = true
+    chatState.open('global')
+    receive({ id: 'g1', scope: 'global', fromSessionId: 'ana', fromDisplayName: 'Ana', text: 'hi', timestamp: 10 })
+    chatState.back()
+    expect(chatState.lastViewedAt).toEqual({ global: 10 })
+
+    chatState.reset()
+    expect(chatState.lastViewedAt).toEqual({})
+    off()
+  })
+})
+
 describe('chatState private rooms', () => {
   it('openDm creates the room, opens it and expands Messages', () => {
     chatState.setZone(zone)

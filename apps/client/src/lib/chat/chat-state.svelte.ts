@@ -5,7 +5,8 @@ import { appendMessage, openRoomAfterZoneChange, roomKeyOf, roomTitle, sortRooms
 /**
  * Reactive bridge between `RoomConnection` and the chat components. The rules (room keys, order,
  * the 200-message cap) live in `chat-model.ts`; this only holds the values. The history is in
- * memory, and the room of a zone is kept after leaving it so that coming back shows it again: `reset()` clears it on a reload, a new join or a failed connection, and an automatic
+ * memory, and the room of a zone is kept after leaving it so that coming back shows it again.
+ * `reset()` clears everything on a reload, a new join or a failed connection; an automatic
  * reconnection keeps it (ADR D4).
  */
 function createChatState() {

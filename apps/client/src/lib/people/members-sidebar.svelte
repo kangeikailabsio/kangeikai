@@ -1,5 +1,8 @@
 <script lang='ts'>
   import type { RosterPerson } from '$lib/people/roster'
+  import ChatRoomList from '$lib/chat/chat-room-list.svelte'
+  import ChatRoomView from '$lib/chat/chat-room-view.svelte'
+  import { chatState } from '$lib/chat/chat-state.svelte'
   import AvatarPortrait from '$lib/people/avatar-portrait.svelte'
   import { avatarProfileState } from '$lib/people/avatar-profile-state.svelte'
   import { placeLines } from '$lib/people/isotype'
@@ -12,6 +15,10 @@
   }
 
   const { open }: Props = $props()
+
+  // Each accordion opens and closes on its own: People starts open, Messages closed.
+  let peopleExpanded = $state(true)
+  let messagesExpanded = $state(false)
 
   /**
    * The portrait is the head and collar of the 64px frame: the head spans about rows 14 to 46 of it,
@@ -30,40 +37,66 @@
 </script>
 
 {#if open}
-  <aside class='members-sidebar' aria-labelledby='members-heading'>
-    <h2 id='members-heading' class='members-header'>People ({rosterState.people.length})</h2>
-    <!-- The title stays; the block and the list scroll together, so a tall block never hides the list. -->
-    <div class='members-body'>
-      <IsotypeBlock lines={placeLines(rosterState.people, rosterState.lineOrder)} />
-      <ul class='members-list'>
-        {#each rosterState.people as person (person.sessionId)}
-          <li>
-            <button
-              type='button'
-              class='member-row'
-              aria-haspopup='dialog'
-              aria-label={rowLabel(person)}
-              onclick={event => avatarProfileState.open(person.sessionId, event.currentTarget)}
-            >
-              <!-- Decorative: the row's name is the person's name, and the initial must not join it. -->
-              <span class='member-portrait' aria-hidden='true'>
-                <AvatarPortrait spriteType={person.spriteType} characterSelection={person.characterSelection} name={person.name} height={PORTRAIT_HEIGHT} offsetY={PORTRAIT_OFFSET_Y} />
-              </span>
-              <span class='member-text'>
-                <span class='member-name'>{displayName(person)}</span>
-                {#if person.place}
-                  <span class='member-place'>{person.place.label}</span>
+  <aside class='members-sidebar' aria-label='Sidebar'>
+    <section class='accordion' class:expanded={peopleExpanded}>
+      <h2 class='members-header'>
+        <button type='button' class='accordion-toggle' aria-expanded={peopleExpanded} aria-controls='people-panel' onclick={() => (peopleExpanded = !peopleExpanded)}>
+          <span>People ({rosterState.people.length})</span>
+          <span class='accordion-chevron' aria-hidden='true'>{peopleExpanded ? '▾' : '▸'}</span>
+        </button>
+      </h2>
+      <!-- The title stays; the block and the list scroll together, so a tall block never hides the list. -->
+      <div id='people-panel' class='accordion-panel members-body' hidden={!peopleExpanded}>
+        <IsotypeBlock lines={placeLines(rosterState.people, rosterState.lineOrder)} />
+        <ul class='members-list'>
+          {#each rosterState.people as person (person.sessionId)}
+            <li>
+              <button
+                type='button'
+                class='member-row'
+                aria-haspopup='dialog'
+                aria-label={rowLabel(person)}
+                onclick={event => avatarProfileState.open(person.sessionId, event.currentTarget)}
+              >
+                <!-- Decorative: the row's name is the person's name, and the initial must not join it. -->
+                <span class='member-portrait' aria-hidden='true'>
+                  <AvatarPortrait spriteType={person.spriteType} characterSelection={person.characterSelection} name={person.name} height={PORTRAIT_HEIGHT} offsetY={PORTRAIT_OFFSET_Y} />
+                </span>
+                <span class='member-text'>
+                  <span class='member-name'>{displayName(person)}</span>
+                  {#if person.place}
+                    <span class='member-place'>{person.place.label}</span>
+                  {/if}
+                </span>
+                <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />
+                {#if person.presence === 'busy'}
+                  <span class='member-presence'>Busy</span>
                 {/if}
-              </span>
-              <PresenceFigure presence={person.presence === 'busy' ? 'busy' : 'available'} />
-              {#if person.presence === 'busy'}
-                <span class='member-presence'>Busy</span>
-              {/if}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </div>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    </section>
+
+    <section class='accordion' class:expanded={messagesExpanded}>
+      <h2 class='members-header'>
+        <button type='button' class='accordion-toggle' aria-expanded={messagesExpanded} aria-controls='messages-panel' onclick={() => (messagesExpanded = !messagesExpanded)}>
+          <span>Messages</span>
+          <span class='accordion-chevron' aria-hidden='true'>{messagesExpanded ? '▾' : '▸'}</span>
+        </button>
+      </h2>
+      <div id='messages-panel' class='accordion-panel messages-body' hidden={!messagesExpanded}>
+        {#if chatState.openRoom}
+          {@const roomKey = chatState.openRoom}
+          <ChatRoomView {roomKey} messages={chatState.rooms[roomKey] ?? []} onBack={() => chatState.back()} onSend={text => chatState.sendGlobal(text)} />
+        {:else}
+          <div class='messages-scroll'>
+            <ChatRoomList rooms={chatState.roomList} onOpen={key => chatState.open(key)} />
+          </div>
+        {/if}
+      </div>
+    </section>
   </aside>
 {/if}
 
@@ -75,22 +108,69 @@
     z-index: 25;
     display: flex;
     flex-direction: column;
-    width: 260px;
+    width: 380px;
     height: 100dvh;
     background: var(--ink-1);
     border-left: 4px solid var(--ink-3);
     color: var(--paper);
   }
 
+  .accordion {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  /* Open sections share the height left; each scrolls on its own. */
+  .accordion.expanded {
+    flex: 1 1 0;
+  }
+
   .members-header {
     margin: 0;
-    padding: var(--space-4);
     border-bottom: 1px solid var(--ink-3);
     font-size: var(--text-title);
     font-weight: 600;
   }
 
+  .accordion-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: var(--space-4);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .accordion-toggle:hover {
+    background: var(--ink-2);
+  }
+
+  .accordion-panel {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .accordion-panel[hidden] {
+    display: none;
+  }
+
   .members-body {
+    overflow-y: auto;
+  }
+
+  .messages-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .messages-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;

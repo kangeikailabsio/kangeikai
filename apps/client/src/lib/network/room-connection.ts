@@ -14,6 +14,8 @@ export type { InteractionKind, OfficeJoinOptions } from '@kangeikai/shared'
 export type UpdateStatePayload = OfficePayload<'updateState'>
 export type InteractionReceivedPayload = OfficePayload<'interactionReceived'>
 export type ReactionReceivedPayload = OfficePayload<'reactionReceived'>
+export type SendChatMessagePayload = OfficePayload<'sendChatMessage'>
+export type ChatMessageReceivedPayload = OfficePayload<'chatMessageReceived'>
 
 /** `replaced`: the same account joined from another tab or device, so the server closed this connection (issue #232). */
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected' | 'replaced'
@@ -23,6 +25,7 @@ type RemoteAvatarListener = (sessionId: string, avatar: AvatarState) => void
 type RemoteAvatarRemoveListener = (sessionId: string) => void
 type InteractionReceivedListener = (payload: InteractionReceivedPayload) => void
 type ReactionReceivedListener = (payload: ReactionReceivedPayload) => void
+type ChatMessageListener = (payload: ChatMessageReceivedPayload) => void
 
 /** Baked in at build time (adapter-static/SPA — no server to read this at runtime) — see .env.example. */
 const DEFAULT_SERVER_URL = PUBLIC_COLYSEUS_URL
@@ -123,6 +126,7 @@ export class RoomConnection {
   private readonly remoteRemoveListeners = new Set<RemoteAvatarRemoveListener>()
   private readonly interactionReceivedListeners = new Set<InteractionReceivedListener>()
   private readonly reactionReceivedListeners = new Set<ReactionReceivedListener>()
+  private readonly chatMessageListeners = new Set<ChatMessageListener>()
   private readonly correctPositionListeners = new Set<(position: Position) => void>()
 
   private readonly stateSender = new PendingUpdateStateSender(payload => this.room && sendToServer(this.room, 'updateState', payload))
@@ -195,6 +199,12 @@ export class RoomConnection {
     return () => this.reactionReceivedListeners.delete(listener)
   }
 
+  /** Fires for every chat message the server delivers to this person, their own included (the echo). */
+  onChatMessageReceived(listener: ChatMessageListener): () => void {
+    this.chatMessageListeners.add(listener)
+    return () => this.chatMessageListeners.delete(listener)
+  }
+
   /** The server refused a movement and says where to go back to (issue #255). */
   onCorrectPosition(listener: (position: Position) => void): () => void {
     this.correctPositionListeners.add(listener)
@@ -217,6 +227,7 @@ export class RoomConnection {
       this.bindRemoteAvatarEvents(room)
       this.bindInteractionEvents(room)
       this.bindReactionEvents(room)
+      this.bindChatEvents(room)
       // Same tick as the join, like the session proof: registered before anything can be missed.
       listenToOfficeMessage(room, 'spawn', (position) => {
         this.spawn = position
@@ -308,6 +319,15 @@ export class RoomConnection {
       sendToServer(this.room, 'sendReaction', { codepoint })
   }
 
+  /**
+   * Asks the server to deliver a chat message. Nothing is shown until the server echoes it back
+   * (`onChatMessageReceived`): the server decides who may talk to whom, so there is no optimistic append.
+   */
+  sendChatMessage(payload: SendChatMessagePayload): void {
+    if (this.room)
+      sendToServer(this.room, 'sendChatMessage', payload)
+  }
+
   private bindRemoteAvatarEvents(room: Room<OfficeRoomLike, OfficeRoomStateShape>): void {
     const callbacks = getStateCallbacks(room)
 
@@ -340,6 +360,14 @@ export class RoomConnection {
   private bindReactionEvents(room: Room<OfficeRoomLike, OfficeRoomStateShape>): void {
     listenToOfficeMessage(room, 'reactionReceived', (payload) => {
       for (const listener of this.reactionReceivedListeners) {
+        listener(payload)
+      }
+    })
+  }
+
+  private bindChatEvents(room: Room<OfficeRoomLike, OfficeRoomStateShape>): void {
+    listenToOfficeMessage(room, 'chatMessageReceived', (payload) => {
+      for (const listener of this.chatMessageListeners) {
         listener(payload)
       }
     })

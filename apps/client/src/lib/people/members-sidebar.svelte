@@ -89,7 +89,7 @@
       <div id='messages-panel' class='accordion-panel messages-body' hidden={!messagesExpanded}>
         {#if chatState.openRoom}
           {@const roomKey = chatState.openRoom}
-          <ChatRoomView {roomKey} messages={chatState.rooms[roomKey] ?? []} onBack={() => chatState.back()} onSend={text => chatState.sendGlobal(text)} />
+          <ChatRoomView title={chatState.titleOf(roomKey)} messages={chatState.rooms[roomKey] ?? []} onBack={() => chatState.back()} onSend={text => chatState.send(roomKey, text)} />
         {:else}
           <div class='messages-scroll'>
             <ChatRoomList rooms={chatState.roomList} onOpen={key => chatState.open(key)} />

@@ -1,5 +1,5 @@
 import type { ChatMessage, ChatMessageReceived, ChatRooms } from '$lib/chat/chat-model'
-import { appendMessage, canSend, CHAT_HISTORY_LIMIT, composerHeight, composerKeyAction, isNearBottom, roomKeyOf, roomTitle, sortRooms, toChatMessage } from '$lib/chat/chat-model'
+import { appendMessage, canSend, CHAT_HISTORY_LIMIT, composerHeight, composerKeyAction, isNearBottom, openRoomAfterZoneChange, roomKeyOf, roomTitle, sortRooms, toChatMessage, zoneRoomKey } from '$lib/chat/chat-model'
 import { CHAT_MAX_MESSAGE_LENGTH } from '@kangeikai/shared'
 import { describe, expect, it } from 'vitest'
 
@@ -58,18 +58,33 @@ describe('appendMessage', () => {
 })
 
 describe('sortRooms', () => {
+  const desk = { id: 2, label: 'Desk 2' }
+
   it('always lists global, even with nothing in it', () => {
-    expect(sortRooms({})).toEqual([{ key: 'global', lastMessage: undefined }])
+    expect(sortRooms({})).toEqual([{ key: 'global', title: 'Global', lastMessage: undefined }])
   })
 
-  it('puts global first, then zones by id, then private rooms by newest message', () => {
+  it('puts global first, then the current zone, then private rooms by newest message', () => {
     let rooms: ChatRooms = {}
     rooms = appendMessage(rooms, 'dm:old', message('1', 10))
-    rooms = appendMessage(rooms, 'zone:10', message('2', 1))
+    rooms = appendMessage(rooms, 'zone:2', message('2', 1))
     rooms = appendMessage(rooms, 'dm:new', message('3', 20))
-    rooms = appendMessage(rooms, 'zone:2', message('4', 1))
     rooms = appendMessage(rooms, 'global', message('5', 1))
-    expect(sortRooms(rooms).map(room => room.key)).toEqual(['global', 'zone:2', 'zone:10', 'dm:new', 'dm:old'])
+    expect(sortRooms(rooms, desk).map(room => room.key)).toEqual(['global', 'zone:2', 'dm:new', 'dm:old'])
+  })
+
+  it('lists the current zone even before it has a message, titled by its label', () => {
+    expect(sortRooms({}, desk)).toEqual([
+      { key: 'global', title: 'Global', lastMessage: undefined },
+      { key: 'zone:2', title: 'Desk 2', lastMessage: undefined },
+    ])
+  })
+
+  it('hides the rooms of other zones but keeps their history', () => {
+    const rooms = appendMessage({}, 'zone:7', message('1'))
+    expect(sortRooms(rooms).map(room => room.key)).toEqual(['global'])
+    expect(sortRooms(rooms, desk).map(room => room.key)).toEqual(['global', 'zone:2'])
+    expect(sortRooms(rooms, { id: 7, label: 'Kitchen' })[1].lastMessage?.id).toBe('1')
   })
 
   it('carries the last message', () => {
@@ -86,7 +101,37 @@ describe('sortRooms', () => {
 describe('roomTitle', () => {
   it('calls the global room Global', () => {
     expect(roomTitle('global')).toBe('Global')
+  })
+
+  it('titles the current zone room by its label, and falls back to the key otherwise', () => {
+    expect(roomTitle('zone:1', { id: 1, label: 'Kitchen' })).toBe('Kitchen')
+    expect(roomTitle('zone:1', { id: 2, label: 'Desk 2' })).toBe('zone:1')
     expect(roomTitle('zone:1')).toBe('zone:1')
+  })
+})
+
+describe('zoneRoomKey', () => {
+  it('names the room of a zone', () => {
+    expect(zoneRoomKey(4)).toBe('zone:4')
+  })
+})
+
+describe('openRoomAfterZoneChange', () => {
+  const kitchen = { id: 1, label: 'Kitchen' }
+
+  it('goes back to the list when the open zone room is not the current zone any more', () => {
+    expect(openRoomAfterZoneChange('zone:1', undefined)).toBeUndefined()
+    expect(openRoomAfterZoneChange('zone:1', { id: 2, label: 'Desk 2' })).toBeUndefined()
+  })
+
+  it('keeps the zone room open while still in that zone', () => {
+    expect(openRoomAfterZoneChange('zone:1', kitchen)).toBe('zone:1')
+  })
+
+  it('keeps global, private rooms and the list as they are', () => {
+    expect(openRoomAfterZoneChange('global', undefined)).toBe('global')
+    expect(openRoomAfterZoneChange('dm:a', kitchen)).toBe('dm:a')
+    expect(openRoomAfterZoneChange(undefined, kitchen)).toBeUndefined()
   })
 })
 

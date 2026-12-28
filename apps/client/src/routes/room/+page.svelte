@@ -288,7 +288,10 @@
     })
 
     game.events.on(ZONES_READY_EVENT, (zones: PrivateZone[]) => rosterState.setZones(zones))
-    game.events.on(LOCAL_PLACE_EVENT, (place: Place | undefined) => rosterState.setLocalPlace(place))
+    game.events.on(LOCAL_PLACE_EVENT, (place: Place | undefined) => {
+      rosterState.setLocalPlace(place)
+      chatState.setZone(place?.zoneId === undefined ? undefined : { id: place.zoneId, label: place.label })
+    })
 
     game.events.on(ROOM_JOINED_EVENT, () => {
       connecting = false

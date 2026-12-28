@@ -9,6 +9,7 @@ import { Server } from 'colyseus'
 import express from 'express'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerLiveKitTokenRoute } from '../../src/http/livekit-token'
+import { RateLimiter } from '../../src/http/rate-limiter'
 import { colliders, respawnAreas } from '../../src/map-zones'
 import { LastPositionStore } from '../../src/rooms/last-position-store'
 import { OfficeRoom, setOfficeRoomAuthenticator, setOfficeRoomLastPositions } from '../../src/rooms/office-room'
@@ -1084,6 +1085,61 @@ describe('officeRoom', () => {
       await settle()
 
       expect(inboxes.map(inbox => inbox.length)).toEqual([0, 0])
+    })
+
+    it('drops the 6th message within 5 seconds and counts dropped attempts too', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }])
+
+      for (let n = 1; n <= 6; n++)
+        clients[0]!.send('sendChatMessage', { scope: 'global', text: `m${n}` })
+      await until(() => inboxes[1]!.length === 5)
+      await settle()
+
+      expect(inboxes[1]!.map(message => message.text)).toEqual(['m1', 'm2', 'm3', 'm4', 'm5'])
+    })
+
+    it('counts a dropped attempt against the quota', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }])
+
+      for (let n = 1; n <= 3; n++)
+        clients[0]!.send('sendChatMessage', { scope: 'dm', targetSessionId: 'nobody', text: `lost${n}` })
+      for (let n = 1; n <= 3; n++)
+        clients[0]!.send('sendChatMessage', { scope: 'global', text: `ok${n}` })
+      await until(() => inboxes[1]!.length === 2)
+      await settle()
+
+      expect(inboxes[1]!.map(message => message.text)).toEqual(['ok1', 'ok2'])
+    })
+
+    it('limits each session on its own', async () => {
+      const { clients, inboxes } = await office([{ name: 'Alice' }, { name: 'Bob' }, { name: 'Carol' }])
+
+      for (let n = 1; n <= 5; n++)
+        clients[0]!.send('sendChatMessage', { scope: 'global', text: `a${n}` })
+      await until(() => inboxes[2]!.length === 5)
+      clients[1]!.send('sendChatMessage', { scope: 'global', text: 'from Bob' })
+      await until(() => inboxes[2]!.length === 6)
+
+      expect(inboxes[2]!.at(-1)).toMatchObject({ text: 'from Bob' })
+    })
+
+    it('forgets a session\'s quota when it leaves and everything when the room is disposed', async () => {
+      const del = vi.spyOn(RateLimiter.prototype, 'delete')
+      const clear = vi.spyOn(RateLimiter.prototype, 'clear')
+      try {
+        const { room, clients } = await office([{ name: 'Alice' }, { name: 'Bob' }])
+        const leaverId = clients[0]!.sessionId
+
+        await clients[0]!.leave(true)
+        await until(() => del.mock.calls.some(([key]) => key === leaverId))
+
+        await room.disconnect()
+        await until(() => clear.mock.calls.length > 0)
+      }
+      finally {
+        del.mockRestore()
+        clear.mockRestore()
+      }
     })
 
     it('keeps the account id out of the synced state while chatting', async () => {

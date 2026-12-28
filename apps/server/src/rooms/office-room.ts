@@ -9,6 +9,7 @@ import { PoolManager } from '@kangeikai/game-pool/server'
 import { CLOSE_CODE_SESSION_REPLACED, officeJoinOptionsSchema, parseOfficeMessage, privateZoneAt, ReactionCooldown, resolveRespawnPoint, sendToClient } from '@kangeikai/shared'
 import { CloseCode, Room } from 'colyseus'
 import * as v from 'valibot'
+import { RateLimiter } from '../http/rate-limiter'
 import { colliders, gameTables, mapSize, privateZones, respawnAreas } from '../map-zones'
 import { acceptMove, isWalkable, newBudget } from '../movement/movement-guard'
 import { computeSessionProof } from '../session-proof'
@@ -39,6 +40,10 @@ export function setOfficeRoomLastPositions(next: LastPositionStore): void {
 /** What a position is checked against: the map's size and its `collisions` layer (issue #255). */
 const movementRules: MovementRules = { colliders, mapWidth: mapSize.width, mapHeight: mapSize.height }
 
+/** Chat flood guard (ADR D3): at most this many messages per session in each fixed window. */
+const CHAT_RATE_LIMIT_MAX = 5
+const CHAT_RATE_LIMIT_WINDOW_MS = 5000
+
 /** Bounded reconnection grace period for an ungraceful disconnect (FR-005, FR-008, FR-009). */
 const RECONNECTION_GRACE_PERIOD_SECONDS = 15
 
@@ -50,6 +55,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
    */
   private readonly allowTeleport = process.env.E2E_ALLOW_TELEPORT === 'true'
   private readonly reactionCooldown = new ReactionCooldown()
+  private readonly chatRateLimiter = new RateLimiter(CHAT_RATE_LIMIT_MAX, CHAT_RATE_LIMIT_WINDOW_MS)
 
   onCreate(): void {
     this.setState(new OfficeRoomState())
@@ -160,6 +166,11 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
     this.onClientMessage('sendChatMessage', (client, payload) => {
       const sender = this.state.players.get(client.sessionId)
       if (!sender || sender.presence === 'busy') {
+        return
+      }
+
+      // Every attempt counts, including the ones dropped below, so probing scopes does not dodge the limit.
+      if (!this.chatRateLimiter.check(client.sessionId).allowed) {
         return
       }
 
@@ -353,6 +364,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
       lastPositions.remember(avatar.userId, { x: avatar.x, y: avatar.y })
     this.state.players.delete(client.sessionId)
     this.reactionCooldown.clear(client.sessionId)
+    this.chatRateLimiter.delete(client.sessionId)
 
     if (!avatar || code === CloseCode.CONSENTED) {
       this.pool.leave(client.sessionId)
@@ -374,6 +386,7 @@ export class OfficeRoom extends Room<{ state: OfficeRoomState }> {
 
   onDispose(): void {
     this.reactionCooldown.clearAll()
+    this.chatRateLimiter.clear()
     this.pool.dispose()
   }
 }

@@ -37,4 +37,6 @@ e2e/playwright-report/
 e2e/test-results/
 
 # graphify
-graphify-out/
+/graphify-out/*
+!/graphify-out/graph.json
+!/graphify-out/manifest.json

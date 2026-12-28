@@ -8,9 +8,12 @@
     messages: readonly ChatMessage[]
     onBack: () => void
     onSend: (text: string) => void
+    /** Why the conversation cannot take messages right now, shown above the composer. */
+    notice?: string
+    sendDisabled?: boolean
   }
 
-  const { title, messages, onBack, onSend }: Props = $props()
+  const { title, messages, onBack, onSend, notice, sendDisabled = false }: Props = $props()
 
   let list = $state<HTMLElement>()
   // Whether the list was at the bottom before the last message landed: only then does it follow.
@@ -52,7 +55,10 @@
       </li>
     {/each}
   </ol>
-  <ChatComposer {onSend} />
+  {#if notice}
+    <p class='room-notice' role='status'>{notice}</p>
+  {/if}
+  <ChatComposer {onSend} disabled={sendDisabled} />
 </div>
 
 <style>
@@ -97,6 +103,14 @@
     padding: var(--space-2) var(--space-4);
     overflow-y: auto;
     list-style: none;
+  }
+
+  .room-notice {
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border-top: 1px solid var(--ink-3);
+    color: var(--busy-text);
+    font-size: var(--text-label);
   }
 
   .message {

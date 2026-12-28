@@ -235,3 +235,133 @@ test('a zone message reaches only who is in the zone, and coming back shows the 
   await bruno.context.close()
   await carla.context.close()
 })
+
+/** The profile panel of a person, opened from their row in People. */
+function profileOf(page: Page) {
+  return page.getByRole('dialog', { name: 'Avatar profile' })
+}
+
+test('the chat icon in People opens the private conversation, listed after Global; nobody gets one for themselves', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'DmIconAna')
+  const bruno = await newPlayer(browser, 'DmIconBruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  await ana.page.getByRole('button', { name: 'People', exact: true }).click()
+  const row = ana.page.getByRole('button', { name: /^DmIconBruno / })
+  const icon = ana.page.getByRole('button', { name: 'Message DmIconBruno', exact: true })
+
+  await test.step('the row and the icon are siblings, and there is no icon for yourself', async () => {
+    await expect(icon).toBeVisible()
+    await expect(ana.page.locator('.member-row button, .member-row .member-message')).toHaveCount(0)
+    await expect(ana.page.getByRole('button', { name: /^Message DmIconAna/ })).toHaveCount(0)
+    await expect(ana.page.locator('.member-message')).toHaveCount(1)
+  })
+
+  await test.step('the profile button still opens the profile and gives focus back', async () => {
+    await row.click()
+    await expect(profileOf(ana.page)).toBeVisible()
+    await ana.page.keyboard.press('Escape')
+    await expect(row).toBeFocused()
+  })
+
+  await test.step('the icon opens Messages straight on the conversation', async () => {
+    await expect(ana.page.locator('#messages-panel')).toBeHidden()
+    await icon.click()
+    await expect(ana.page.locator('#messages-panel')).toBeVisible()
+    await expect(ana.page.getByRole('heading', { name: 'DmIconBruno' })).toBeVisible()
+    await ana.page.getByRole('button', { name: 'Back' }).click()
+    await expect(ana.page.locator('.room-row .room-title')).toHaveText(['Global', 'DmIconBruno'])
+  })
+  await ana.context.close()
+  await bruno.context.close()
+})
+
+test('Message in the profile opens the conversation, two people trade messages, and it is hidden on your own profile', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'DmChatAna')
+  const bruno = await newPlayer(browser, 'DmChatBruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  await ana.page.getByRole('button', { name: 'People', exact: true }).click()
+  await bruno.page.getByRole('button', { name: 'People', exact: true }).click()
+
+  await test.step('no Message button on your own profile', async () => {
+    await ana.page.getByRole('button', { name: /^You / }).click()
+    await expect(profileOf(ana.page)).toBeVisible()
+    await expect(profileOf(ana.page).getByRole('button', { name: 'Message', exact: true })).toHaveCount(0)
+    await ana.page.keyboard.press('Escape')
+  })
+
+  await test.step('Message on a remote profile opens Messages on the conversation', async () => {
+    await ana.page.getByRole('button', { name: /^DmChatBruno / }).click()
+    await profileOf(ana.page).getByRole('button', { name: 'Message', exact: true }).click()
+    await expect(ana.page.getByRole('heading', { name: 'DmChatBruno' })).toBeVisible()
+  })
+
+  await test.step('messages go both ways in real time', async () => {
+    await ana.page.getByRole('textbox', { name: 'Message', exact: true }).fill('psst, bruno')
+    await ana.page.getByRole('button', { name: 'Send' }).click()
+    await expect(ana.page.locator('.message-text', { hasText: 'psst, bruno' })).toBeVisible()
+    // Bruno gets the room listed after Global, without opening it.
+    await bruno.page.getByRole('button', { name: 'Messages', exact: true }).click()
+    await expect(bruno.page.locator('.room-row .room-title')).toHaveText(['Global', 'DmChatAna'])
+    await bruno.page.locator('.room-row', { hasText: 'DmChatAna' }).click()
+    await expect(bruno.page.locator('.message-text', { hasText: 'psst, bruno' })).toBeVisible()
+    await bruno.page.getByRole('textbox', { name: 'Message', exact: true }).fill('hi ana')
+    await bruno.page.getByRole('textbox', { name: 'Message', exact: true }).press('Enter')
+    await expect(ana.page.locator('.message-text', { hasText: 'hi ana' })).toBeVisible()
+  })
+  await ana.context.close()
+  await bruno.context.close()
+})
+
+test('a Busy peer keeps the conversation readable but blocks sending; the Message button stays enabled', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'DmBusyAna')
+  const bruno = await newPlayer(browser, 'DmBusyBruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  await ana.page.getByRole('button', { name: 'People', exact: true }).click()
+  await ana.page.getByRole('button', { name: 'Message DmBusyBruno', exact: true }).click()
+  const field = ana.page.getByRole('textbox', { name: 'Message', exact: true })
+  await field.fill('before busy')
+  await ana.page.getByRole('button', { name: 'Send' }).click()
+  await expect(ana.page.locator('.message-text', { hasText: 'before busy' })).toBeVisible()
+
+  await bruno.page.getByRole('button', { name: 'Busy', exact: true }).click()
+
+  await expect(ana.page.getByRole('status').filter({ hasText: 'DmBusyBruno is busy' })).toBeVisible()
+  await expect(field).toBeDisabled()
+  await expect(ana.page.getByRole('button', { name: 'Send' })).toBeDisabled()
+  await expect(ana.page.locator('.message-text', { hasText: 'before busy' })).toBeVisible()
+
+  await ana.page.getByRole('button', { name: /^DmBusyBruno Busy/ }).click()
+  await expect(profileOf(ana.page).getByRole('button', { name: 'Message', exact: true })).toBeEnabled()
+
+  await bruno.page.getByRole('button', { name: 'Busy', exact: true }).click()
+  await expect(field).toBeEnabled()
+  await ana.context.close()
+  await bruno.context.close()
+})
+
+test('when the peer disconnects, the history stays readable with a warning and sending off', async ({ browser }) => {
+  const ana = await newPlayer(browser, 'DmGoneAna')
+  const bruno = await newPlayer(browser, 'DmGoneBruno')
+  await enterTheOffice(ana.page)
+  await enterTheOffice(bruno.page)
+  await ana.page.getByRole('button', { name: 'People', exact: true }).click()
+  await ana.page.getByRole('button', { name: 'Message DmGoneBruno', exact: true }).click()
+  const field = ana.page.getByRole('textbox', { name: 'Message', exact: true })
+  await field.fill('are you there')
+  await field.press('Enter')
+  await expect(ana.page.locator('.message-text', { hasText: 'are you there' })).toBeVisible()
+
+  await bruno.context.close()
+
+  // The server keeps a dropped avatar for its reconnection grace period (15s) before removing it.
+  await expect(ana.page.getByRole('status').filter({ hasText: 'DmGoneBruno is offline' })).toBeVisible({ timeout: 30_000 })
+  await expect(field).toBeDisabled()
+  await expect(ana.page.getByRole('button', { name: 'Send' })).toBeDisabled()
+  await expect(ana.page.locator('.message-text', { hasText: 'are you there' })).toBeVisible()
+  await ana.page.getByRole('button', { name: 'Back' }).click()
+  await expect(ana.page.locator('.room-row .room-title')).toHaveText(['Global', 'DmGoneBruno'])
+  await ana.context.close()
+})

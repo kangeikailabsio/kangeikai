@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/kangeikailabsio/kangeikai/compare/v0.18.0...v0.19.0) (2026-12-28)
+
+
+### Features
+
+* kangeikai chat (Global, Ambiente e Privado) ([#365](https://github.com/kangeikailabsio/kangeikai/issues/365)) ([aa7a1fb](https://github.com/kangeikailabsio/kangeikai/commit/aa7a1fbf3c4986612d0c073c91294fb00306f929))
+
 ## [0.18.0](https://github.com/kangeikailabsio/kangeikai/compare/v0.17.0...v0.18.0) (2026-12-16)
 
 
